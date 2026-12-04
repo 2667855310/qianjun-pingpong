@@ -1,0 +1,3228 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>与钱军打乒乓球</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #070d19;
+      color: #f1f5f9;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    canvas {
+      display: block;
+      touch-action: none;
+    }
+    .glass {
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+    }
+    .btn-pill {
+      transition: all 0.15s ease;
+    }
+    .btn-pill:active {
+      transform: scale(0.96);
+    }
+    @keyframes pulseSoft {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.55; }
+    }
+    .animate-pulse-soft {
+      animation: pulseSoft 1.8s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="flex flex-col h-screen w-screen overflow-hidden">
+
+  <!-- Top Toolbar (Single-row compact on mobile) -->
+  <header class="glass z-20 shrink-0 px-2 py-1.5 sm:px-5 sm:py-2 flex items-center justify-between gap-1.5 sm:gap-2">
+    <div class="flex items-center gap-2 min-w-0">
+      <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-gradient-to-br from-orange-500 to-rose-600 flex items-center justify-center shadow-lg shadow-orange-500/20 shrink-0">
+        <svg class="w-4 h-4 sm:w-5 sm:h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <circle cx="10" cy="10" r="6" fill="currentColor" fill-opacity="0.22"/>
+          <path d="M14.5 14.5L20 20" stroke-linecap="round"/>
+          <circle cx="19" cy="6" r="2.2" fill="#fde047" stroke="none"/>
+        </svg>
+      </div>
+      <div class="hidden sm:block">
+        <h1 class="text-sm sm:text-base font-bold tracking-tight leading-tight text-white">与钱军打乒乓球</h1>
+        <p class="text-[11px] text-slate-400">马格努斯旋转物理 · 挑战三档钱军 AI</p>
+      </div>
+    </div>
+
+    <!-- Difficulty Selector -->
+    <div class="flex items-center gap-0.5 sm:gap-1 bg-slate-900/90 p-0.5 sm:p-1 rounded-lg border border-slate-700/60 shrink-0" role="group" aria-label="AI 难度">
+      <button id="diff-easy" data-diff="easy" class="diff-btn btn-pill px-2 sm:px-2.5 py-1 rounded-md text-[11px] sm:text-xs font-semibold text-slate-300 hover:text-white">入门</button>
+      <button id="diff-medium" data-diff="medium" class="diff-btn btn-pill px-2 sm:px-2.5 py-1 rounded-md text-[11px] sm:text-xs font-semibold bg-sky-600 text-white shadow">进阶</button>
+      <button id="diff-hard" data-diff="hard" class="diff-btn btn-pill px-2 sm:px-2.5 py-1 rounded-md text-[11px] sm:text-xs font-semibold text-slate-300 hover:text-white">大师</button>
+    </div>
+
+    <!-- Match Controls -->
+    <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
+      <button id="btn-format" class="btn-pill px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg text-[11px] sm:text-xs font-medium bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700/70" title="切换赛制">
+        11分
+      </button>
+      <button id="btn-sound" class="btn-pill p-1 sm:p-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700/70" title="声音开关" aria-label="声音开关">
+        <svg id="icon-sound-on" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M11 5L6 9H2v6h4l5 4V5z"/>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+        </svg>
+        <svg id="icon-sound-off" class="w-4 h-4 hidden text-rose-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M11 5L6 9H2v6h4l5 4V5z"/>
+          <line x1="23" y1="9" x2="17" y2="15"/>
+          <line x1="17" y1="9" x2="23" y2="15"/>
+        </svg>
+      </button>
+      <button id="btn-pause" class="btn-pill px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg text-[11px] sm:text-xs font-medium bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700/70">
+        暂停
+      </button>
+      <button id="btn-restart" class="btn-pill px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg text-[11px] sm:text-xs font-medium bg-orange-600/90 hover:bg-orange-500 text-white">
+        重开
+      </button>
+    </div>
+  </header>
+
+  <!-- Mobile Docked Slim Status Bar (Non-overlapping! Keeps 100% canvas view clear on phones) -->
+  <div class="sm:hidden z-20 shrink-0 bg-slate-900/95 border-b border-slate-800 px-2.5 py-1 flex items-center justify-between text-xs gap-2">
+    <div class="flex items-center gap-2 tabular-nums">
+      <div class="flex items-center gap-1">
+        <span id="m-serve-ai" class="w-1.5 h-1.5 rounded-full bg-amber-400 opacity-0"></span>
+        <span class="text-slate-400 text-[11px]">钱军</span>
+        <span id="m-sets-ai" class="text-[10px] text-slate-500 hidden">(0)</span>
+        <strong id="m-score-ai" class="text-sm text-white">0</strong>
+      </div>
+      <span class="text-slate-600">:</span>
+      <div class="flex items-center gap-1">
+        <strong id="m-score-player" class="text-sm text-orange-400">0</strong>
+        <span id="m-sets-player" class="text-[10px] text-slate-500 hidden">(0)</span>
+        <span class="text-orange-400 text-[11px]">你</span>
+        <span id="m-serve-player" class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+      </div>
+      <span id="m-rally" class="text-[10px] text-slate-400 bg-slate-800 px-1.5 py-0.5 rounded">0拍</span>
+    </div>
+    <div class="flex items-center gap-1.5 tabular-nums truncate">
+      <span id="m-spin-dot" class="w-2 h-2 rounded-full bg-slate-400 shrink-0"></span>
+      <span id="m-spin-type" class="font-bold text-slate-200 text-[11px]">平击球</span>
+      <span id="m-spin-rpm" class="text-[10px] text-slate-400">0</span>
+      <span id="m-ball-speed" class="text-[10px] text-slate-400">0km/h</span>
+    </div>
+  </div>
+
+  <!-- Main Arena -->
+  <main id="arena-container" class="relative flex-1 w-full overflow-hidden flex items-center justify-center bg-gradient-to-b from-[#070d19] via-[#0c1629] to-[#070d19]">
+    <canvas id="game-canvas" class="w-full h-full"></canvas>
+
+    <!-- Prominent Qian Jun Spin Callout (Top-Center blank area above table, visible on both mobile & desktop) -->
+    <div id="ai-spin-banner" class="pointer-events-none absolute top-2 sm:top-3 left-1/2 -translate-x-1/2 z-10 transition-all duration-150 opacity-0">
+      <div id="ai-spin-pill" class="glass px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-full flex items-center gap-2 shadow-xl border border-slate-600/70 whitespace-nowrap">
+        <span id="ai-spin-dot" class="w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0"></span>
+        <span class="text-[11px] sm:text-xs text-slate-300 font-medium">钱军来球</span>
+        <span id="ai-spin-label" class="text-xs sm:text-sm font-extrabold tracking-wide text-white">平击球</span>
+        <span id="ai-spin-hint" class="text-[11px] sm:text-xs font-semibold text-slate-200 bg-slate-800/90 px-2 py-0.5 rounded-full"></span>
+      </div>
+    </div>
+
+    <!-- Floating Scoreboard HUD (Top-Left, desktop only so mobile view is unobstructed) -->
+    <div class="hidden sm:block glass pointer-events-none absolute top-3 left-3 sm:left-4 rounded-xl px-3.5 py-2.5 shadow-xl min-w-[168px]">
+      <div class="flex items-center justify-between text-[11px] text-slate-400 mb-1.5">
+        <span id="hud-ai-label" class="font-medium text-sky-400">钱军 · 进阶</span>
+        <span id="hud-set-badge" class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 font-semibold">第 1 局</span>
+      </div>
+      <div class="flex items-center justify-between gap-4">
+        <div class="flex items-center gap-1.5">
+          <span id="serve-dot-ai" class="w-2 h-2 rounded-full bg-amber-400 opacity-0 transition-opacity"></span>
+          <span class="text-xs font-semibold text-slate-300">钱军</span>
+          <span id="sets-ai" class="text-[11px] text-slate-500 hidden">(0)</span>
+        </div>
+        <span id="score-ai" class="text-xl font-extrabold tabular-nums text-white leading-none">0</span>
+      </div>
+      <div class="h-px bg-slate-700/60 my-1.5"></div>
+      <div class="flex items-center justify-between gap-4">
+        <div class="flex items-center gap-1.5">
+          <span id="serve-dot-player" class="w-2 h-2 rounded-full bg-amber-400 transition-opacity"></span>
+          <span class="text-xs font-semibold text-orange-400">你</span>
+          <span id="sets-player" class="text-[11px] text-slate-500 hidden">(0)</span>
+        </div>
+        <span id="score-player" class="text-xl font-extrabold tabular-nums text-orange-400 leading-none">0</span>
+      </div>
+      <div class="mt-2 pt-1.5 border-t border-slate-700/50 flex items-center justify-between text-[11px] text-slate-400">
+        <span>回合连击</span>
+        <span id="hud-rally" class="font-bold text-slate-200 tabular-nums">0 拍</span>
+      </div>
+    </div>
+
+    <!-- Floating Spin Telemetry HUD (Top-Right, desktop only so mobile view is unobstructed) -->
+    <div class="hidden sm:block glass pointer-events-none absolute top-3 right-3 sm:right-4 rounded-xl px-3.5 py-2.5 shadow-xl min-w-[160px] text-right">
+      <div class="text-[11px] text-slate-400 mb-1">实时旋转遥测</div>
+      <div class="flex items-center justify-end gap-1.5">
+        <span id="spin-dot" class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+        <span id="spin-type-text" class="text-sm font-bold text-slate-200">平击球</span>
+      </div>
+      <div class="mt-1.5 flex items-center justify-end gap-3 text-xs tabular-nums">
+        <span class="text-slate-400">转速 <strong id="spin-rpm" class="text-slate-100">0</strong></span>
+        <span class="text-slate-400">球速 <strong id="ball-speed" class="text-slate-100">0</strong></span>
+      </div>
+      <!-- Spin Axis Mini Indicator -->
+      <div class="mt-2 flex items-center justify-end gap-2">
+        <span class="text-[10px] text-slate-400">侧旋</span>
+        <div class="w-20 h-1.5 bg-slate-800 rounded-full overflow-hidden relative">
+          <div class="absolute left-1/2 top-0 bottom-0 w-px bg-slate-600"></div>
+          <div id="spin-side-bar" class="absolute top-0 bottom-0 bg-purple-400 rounded-full transition-all duration-100" style="left:50%;width:0%"></div>
+        </div>
+      </div>
+      <div class="mt-1 flex items-center justify-end gap-2">
+        <span class="text-[10px] text-slate-400">上下</span>
+        <div class="w-20 h-1.5 bg-slate-800 rounded-full overflow-hidden relative">
+          <div class="absolute left-1/2 top-0 bottom-0 w-px bg-slate-600"></div>
+          <div id="spin-top-bar" class="absolute top-0 bottom-0 bg-orange-400 rounded-full transition-all duration-100" style="left:50%;width:0%"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Non-blocking Slim Top Toast for Net-Cord (never blocks table view!) -->
+    <div id="net-toast" class="pointer-events-none absolute top-11 sm:top-14 left-1/2 -translate-x-1/2 opacity-0 transition-all duration-150 z-10">
+      <div class="px-3 py-1 rounded-full bg-amber-500/90 text-slate-950 text-xs font-extrabold shadow-lg whitespace-nowrap">
+        <span id="net-toast-text">擦网！继续对打</span>
+      </div>
+    </div>
+
+    <!-- Center Toast / Callout (used only between points / match start) -->
+    <div id="callout-banner" class="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 opacity-0 transition-all duration-200 z-10">
+      <div class="glass px-5 py-2.5 rounded-2xl text-center shadow-2xl border border-white/15">
+        <div id="callout-title" class="text-lg sm:text-xl font-extrabold tracking-wide text-white"></div>
+        <div id="callout-sub" class="text-xs text-slate-300 mt-0.5"></div>
+      </div>
+    </div>
+
+    <!-- Start / Pause / Match-Over Modal -->
+    <div id="modal-overlay" class="absolute inset-0 z-30 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="glass max-w-md w-full max-h-[92vh] overflow-y-auto rounded-2xl p-5 sm:p-6 shadow-2xl border border-slate-700/70">
+        <div class="flex items-center gap-3 mb-3">
+          <div class="w-11 h-11 rounded-full overflow-hidden border-2 border-orange-400 shadow-lg shrink-0 bg-slate-800">
+            <img src="data:image/jpeg;base64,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" alt="钱军头像" class="w-full h-full object-cover" />
+          </div>
+          <div>
+            <h2 id="modal-title" class="text-xl font-extrabold text-white">与钱军打乒乓球</h2>
+            <p id="modal-subtitle" class="text-xs text-slate-400">真实马格努斯旋转轨迹 · 擦网与反弹加速模拟</p>
+          </div>
+        </div>
+
+        <!-- Match Summary Stats (hidden on initial start) -->
+        <div id="modal-stats" class="hidden grid grid-cols-3 gap-2 my-4 text-center">
+          <div class="bg-slate-900/80 rounded-xl p-2.5 border border-slate-800">
+            <div class="text-[11px] text-slate-400">最终比分</div>
+            <div id="stat-score" class="text-base font-extrabold text-white mt-0.5">11 : 8</div>
+          </div>
+          <div class="bg-slate-900/80 rounded-xl p-2.5 border border-slate-800">
+            <div class="text-[11px] text-slate-400">最长回合</div>
+            <div id="stat-rally" class="text-base font-extrabold text-sky-400 mt-0.5">14 拍</div>
+          </div>
+          <div class="bg-slate-900/80 rounded-xl p-2.5 border border-slate-800">
+            <div class="text-[11px] text-slate-400">最高转速</div>
+            <div id="stat-rpm" class="text-base font-extrabold text-orange-400 mt-0.5">3200</div>
+          </div>
+        </div>
+
+        <!-- Game Mode Tabs: AI vs WebRTC P2P -->
+        <div class="grid grid-cols-2 gap-1.5 bg-slate-900/90 p-1 rounded-xl border border-slate-700/70 my-3">
+          <button id="tab-mode-ai" class="btn-pill py-1.5 rounded-lg text-xs font-bold bg-sky-600 text-white shadow">单人挑战钱军</button>
+          <button id="tab-mode-p2p" class="btn-pill py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white">联机真人对战 (房间号)</button>
+        </div>
+
+        <!-- WebSocket 4-Digit Room Panel (hidden when in AI mode) -->
+        <div id="modal-p2p-section" class="hidden my-3 bg-slate-900/80 rounded-xl p-3.5 border border-slate-700/80 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-emerald-400">4 位房间号实时联机</span>
+            <span id="p2p-status-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 font-semibold">未连接</span>
+          </div>
+
+          <!-- Create Room -->
+          <div class="bg-slate-950/70 rounded-xl p-2.5 border border-slate-800 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-semibold text-indigo-300">我是房主 · 创建房间</span>
+              <button id="btn-p2p-host" class="btn-pill px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white">创建 4 位房间</button>
+            </div>
+            <div id="p2p-host-box" class="hidden flex items-center justify-between bg-slate-900 rounded-lg px-3 py-2 border border-indigo-500/40">
+              <div>
+                <div class="text-[10px] text-slate-400">把房间号发给好友</div>
+                <div id="ws-room-code-display" class="text-2xl font-extrabold tracking-[0.25em] text-amber-300 tabular-nums">----</div>
+              </div>
+              <button id="btn-copy-offer" class="btn-pill px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white">复制房号</button>
+            </div>
+          </div>
+
+          <!-- Join Room -->
+          <div class="bg-slate-950/70 rounded-xl p-2.5 border border-slate-800 space-y-2">
+            <div class="text-xs font-semibold text-teal-300">我是好友 · 输入房间号加入</div>
+            <div class="flex gap-2">
+              <input id="ws-room-input" type="text" inputmode="numeric" maxlength="6" placeholder="输入 4 位房间号 (如 4829)" class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-sm font-bold tracking-widest text-white outline-none focus:border-teal-400" />
+              <button id="btn-ws-join" class="btn-pill px-4 py-1.5 rounded-lg text-xs font-bold bg-teal-600 hover:bg-teal-500 text-white shrink-0">加入开战</button>
+            </div>
+          </div>
+
+          <div id="p2p-msg" class="text-[11px] text-amber-300 hidden"></div>
+        </div>
+
+        <!-- Difficulty Picker inside Modal -->
+        <div id="modal-diff-section" class="my-3">
+          <div class="text-xs font-semibold text-slate-300 mb-2">选择钱军实力档位</div>
+          <div class="grid grid-cols-3 gap-2">
+            <button data-modal-diff="easy" class="modal-diff-btn btn-pill rounded-xl p-2.5 text-left border border-slate-700/80 bg-slate-900/70 hover:border-slate-500">
+              <div class="text-sm font-bold text-emerald-400">入门</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">球速柔和、易吃旋转</div>
+            </button>
+            <button data-modal-diff="medium" class="modal-diff-btn btn-pill rounded-xl p-2.5 text-left border-2 border-sky-500 bg-sky-950/40">
+              <div class="text-sm font-bold text-sky-400">进阶</div>
+              <div class="text-[11px] text-slate-300 mt-0.5">攻守均衡、会拉弧圈</div>
+            </button>
+            <button data-modal-diff="hard" class="modal-diff-btn btn-pill rounded-xl p-2.5 text-left border border-slate-700/80 bg-slate-900/70 hover:border-slate-500">
+              <div class="text-sm font-bold text-rose-400">大师</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">预判旋转、刁钻落点</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Pre-Match Racket Selector -->
+        <div id="modal-racket-section" class="my-3.5">
+          <div class="text-xs font-semibold text-slate-300 mb-2">赛前选择你的球拍</div>
+          <div class="grid grid-cols-3 gap-2">
+            <button data-racket="spin" class="racket-btn btn-pill rounded-xl p-2.5 text-left border-2 border-purple-500 bg-purple-950/40">
+              <div class="flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-purple-400 shrink-0"></span>
+                <span class="text-xs sm:text-sm font-bold text-purple-300">旋风粘套</span>
+              </div>
+              <div class="text-[11px] text-slate-300 mt-1 font-medium">旋转强 +35%</div>
+              <div class="text-[10px] text-slate-400">弧线诡异拐弯</div>
+            </button>
+            <button data-racket="speed" class="racket-btn btn-pill rounded-xl p-2.5 text-left border border-slate-700/80 bg-slate-900/70 hover:border-slate-500">
+              <div class="flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-orange-400 shrink-0"></span>
+                <span class="text-xs sm:text-sm font-bold text-orange-300">碳素暴扣</span>
+              </div>
+              <div class="text-[11px] text-slate-300 mt-1 font-medium">球速快 +22%</div>
+              <div class="text-[10px] text-slate-400">爆冲极速压制</div>
+            </button>
+            <button data-racket="large" class="racket-btn btn-pill rounded-xl p-2.5 text-left border border-slate-700/80 bg-slate-900/70 hover:border-slate-500">
+              <div class="flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>
+                <span class="text-xs sm:text-sm font-bold text-emerald-300">巨无霸拍</span>
+              </div>
+              <div class="text-[11px] text-slate-300 mt-1 font-medium">面积大 +38%</div>
+              <div class="text-[10px] text-slate-400">超大甜区稳接</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Quick Guide -->
+        <div id="modal-guide" class="bg-slate-900/75 rounded-xl p-3.5 text-xs text-slate-300 space-y-1.5 border border-slate-800/90 mb-5">
+          <div class="font-semibold text-slate-200 mb-1">旋转操控指南</div>
+          <div><span class="text-amber-400 font-semibold">• 移动球拍：</span>滑动鼠标 / 触摸拖动 / WASD 或方向键</div>
+          <div><span class="text-purple-400 font-semibold">• 侧旋弧线：</span>击球瞬间横向挥拍（或按 Q / E）制造左右拐弯</div>
+          <div><span class="text-orange-400 font-semibold">• 上旋弧圈：</span>点选底部按钮，或按住左键 / 空格键（触控时可另一手随时切换旋转）</div>
+          <div><span class="text-sky-400 font-semibold">• 下旋削球：</span>按住鼠标右键 / Shift，飞行飘浮、落台减速回咬</div>
+        </div>
+
+        <div class="flex gap-2.5">
+          <button id="btn-modal-primary" class="btn-pill flex-1 py-2.5 rounded-xl font-bold text-sm bg-gradient-to-r from-orange-500 to-rose-600 hover:from-orange-400 hover:to-rose-500 text-white shadow-lg shadow-orange-600/25">
+            开始比赛
+          </button>
+          <button id="btn-modal-resume" class="hidden btn-pill flex-1 py-2.5 rounded-xl font-bold text-sm bg-sky-600 hover:bg-sky-500 text-white">
+            继续比赛
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Bottom Control Bar (Single-row multi-touch friendly on mobile) -->
+  <footer class="glass z-20 shrink-0 px-2 py-1.5 sm:px-5 sm:py-2 flex items-center justify-between gap-1.5" style="touch-action: manipulation;">
+    <div class="flex items-center gap-1 sm:gap-1.5 flex-1 sm:flex-initial justify-between sm:justify-start">
+      <span class="text-[11px] text-slate-400 mr-1 hidden sm:inline">击球模式:</span>
+      <button id="mode-auto" data-mode="auto" class="stroke-btn btn-pill flex-1 sm:flex-initial px-1.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold bg-slate-700 text-white border border-slate-500 whitespace-nowrap">
+        自然
+      </button>
+      <button id="mode-topspin" data-mode="topspin" class="stroke-btn btn-pill flex-1 sm:flex-initial px-1.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold bg-slate-800/80 text-orange-300 border border-orange-500/30 hover:bg-orange-950/60 whitespace-nowrap">
+        上旋
+      </button>
+      <button id="mode-backspin" data-mode="backspin" class="stroke-btn btn-pill flex-1 sm:flex-initial px-1.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold bg-slate-800/80 text-sky-300 border border-sky-500/30 hover:bg-sky-950/60 whitespace-nowrap">
+        下旋
+      </button>
+      <button id="mode-sidespin-l" data-mode="sideL" class="stroke-btn btn-pill flex-1 sm:flex-initial px-1.5 sm:px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold bg-slate-800/80 text-purple-300 border border-purple-500/30 hover:bg-purple-950/60 whitespace-nowrap">
+        左侧
+      </button>
+      <button id="mode-sidespin-r" data-mode="sideR" class="stroke-btn btn-pill flex-1 sm:flex-initial px-1.5 sm:px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold bg-slate-800/80 text-purple-300 border border-purple-500/30 hover:bg-purple-950/60 whitespace-nowrap">
+        右侧
+      </button>
+    </div>
+
+    <div class="flex items-center gap-1.5 shrink-0">
+      <span id="serve-hint" class="text-xs text-amber-300 font-medium animate-pulse-soft hidden sm:inline">点击球台或按空格发球</span>
+      <button id="btn-serve-now" class="btn-pill px-2.5 sm:px-3.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 hidden whitespace-nowrap">
+        发球
+      </button>
+      <span class="text-[11px] text-slate-400 hidden md:inline">1-5或底部随时切旋转 · 空格=上旋 · Shift=下旋 · Q/E=侧旋</span>
+    </div>
+  </footer>
+
+  <script>
+    (() => {
+      // ========================
+      // 1. CONSTANTS & PHYSICS
+      // ========================
+      const TABLE_W = 1.90;        // wider playable court
+      const TABLE_L = 2.20;        // shorter, more balanced court length
+      const HALF_W = TABLE_W / 2;  // 0.95
+      const HALF_L = TABLE_L / 2;  // 1.10
+      const NET_H = 0.1525;        // meters
+      const BALL_R = 0.022;        // slightly enlarged visually, physical radius ~2cm
+      const GRAVITY = -8.2;        // tuned for crisp, readable arcade-sim arc
+
+      // Magnus & Spin tuning
+      const MAGNUS_TOP = 0.00022;   // downward/upward acceleration from topspin/backspin
+      const MAGNUS_SIDE = 0.00032;  // lateral curve acceleration from sidespin
+      const BOUNCE_TOP_KICK = 0.00028;
+      const BOUNCE_SIDE_KICK = 0.00038;
+      const SPIN_AIR_DECAY = 0.9965;
+      const SPIN_BOUNCE_DECAY = 0.84;
+
+      // AI Profiles (3 distinct difficulty tiers)
+      const AI_PROFILES = {
+        easy: {
+          name: '入门',
+          color: '#34d399',
+          maxSpeed: 2.95,
+          reactionDelay: 0.16,
+          predictErrorX: 0.11,
+          spinReadFactor: 0.35,     // compensates 35% of Magnus curve & bounce kick
+          attackChance: 0.18,
+          chopChance: 0.16,
+          sideSpinChance: 0.12,
+          returnSpeedScale: 0.84,
+          aimSpread: 0.45,          // mostly returns near center
+          missSpinThreshold: 3100   // struggles with heavy spin
+        },
+        medium: {
+          name: '进阶',
+          color: '#38bdf8',
+          maxSpeed: 3.90,
+          reactionDelay: 0.10,
+          predictErrorX: 0.062,
+          spinReadFactor: 0.65,
+          attackChance: 0.44,
+          chopChance: 0.22,
+          sideSpinChance: 0.30,
+          returnSpeedScale: 0.95,
+          aimSpread: 0.64,
+          missSpinThreshold: 3900
+        },
+        hard: {
+          name: '大师',
+          color: '#fb7185',
+          maxSpeed: 7.40,
+          reactionDelay: 0.015,
+          predictErrorX: 0.008,
+          spinReadFactor: 0.99,
+          attackChance: 0.85,
+          chopChance: 0.14,
+          sideSpinChance: 0.64,
+          returnSpeedScale: 1.26,
+          aimSpread: 0.94,
+          missSpinThreshold: 7500
+        }
+      };
+
+      // Player Racket Profiles (3 distinct pre-match rackets)
+      const RACKETS = {
+        spin: {
+          name: '旋风粘套',
+          spinMult: 1.35,
+          flightTimeMult: 1.0,
+          hitAreaMult: 1.0,
+          visualScale: 1.15,
+          rubberLight: '#a855f7',
+          rubberDark: '#6b21a8',
+          edgeColor: '#e9d5ff'
+        },
+        speed: {
+          name: '碳素暴扣',
+          spinMult: 1.0,
+          flightTimeMult: 0.82,
+          hitAreaMult: 1.0,
+          visualScale: 1.15,
+          rubberLight: '#fb923c',
+          rubberDark: '#c2410c',
+          edgeColor: '#fed7aa'
+        },
+        large: {
+          name: '巨无霸拍',
+          spinMult: 1.0,
+          flightTimeMult: 1.0,
+          hitAreaMult: 1.38,
+          visualScale: 1.48,
+          rubberLight: '#34d399',
+          rubberDark: '#047857',
+          edgeColor: '#a7f3d0'
+        }
+      };
+
+      // ========================
+      // 2. AUDIO SYNTHESIZER
+      // ========================
+      class SoundFX {
+        constructor() {
+          this.ctx = null;
+          this.muted = false;
+        }
+        init() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+        }
+        playBounce(intensity = 0.7) {
+          if (this.muted || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          const baseFreq = 920 + Math.min(450, intensity * 380);
+          osc.frequency.setValueAtTime(baseFreq, now);
+          osc.frequency.exponentialRampToValueAtTime(340, now + 0.045);
+          gain.gain.setValueAtTime(Math.min(0.32, 0.08 + intensity * 0.22), now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.06);
+        }
+        playPaddleHit(power = 0.7, spinMag = 0) {
+          if (this.muted || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          // Crisp hollow woody/rubber "pock"
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          const freq = 520 + Math.min(350, power * 280);
+          osc.frequency.setValueAtTime(freq, now);
+          osc.frequency.exponentialRampToValueAtTime(190, now + 0.06);
+          gain.gain.setValueAtTime(Math.min(0.4, 0.14 + power * 0.24), now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.08);
+
+          // Spin rubber brush sound if heavy spin
+          if (spinMag > 1100) {
+            const bufSize = Math.floor(this.ctx.sampleRate * 0.07);
+            const buffer = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufSize; i++) {
+              data[i] = (Math.random() * 2 - 1) * (1 - i / bufSize);
+            }
+            const noise = this.ctx.createBufferSource();
+            noise.buffer = buffer;
+            const filter = this.ctx.createBiquadFilter();
+            filter.type = 'bandpass';
+            filter.frequency.setValueAtTime(2400 + Math.min(2000, spinMag * 0.4), now);
+            filter.Q.value = 2.2;
+            const nGain = this.ctx.createGain();
+            nGain.gain.setValueAtTime(Math.min(0.22, spinMag / 16000), now);
+            nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+            noise.connect(filter);
+            filter.connect(nGain);
+            nGain.connect(this.ctx.destination);
+            noise.start(now);
+          }
+        }
+        playNet() {
+          if (this.muted || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(160, now);
+          osc.frequency.exponentialRampToValueAtTime(65, now + 0.09);
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.11);
+        }
+        playScore(playerWon) {
+          if (this.muted || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          const notes = playerWon ? [523.25, 659.25] : [311.13, 246.94];
+          notes.forEach((f, idx) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(f, now + idx * 0.085);
+            gain.gain.setValueAtTime(0.13, now + idx * 0.085);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.085 + 0.16);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now + idx * 0.085);
+            osc.stop(now + idx * 0.085 + 0.17);
+          });
+        }
+        playVictory(playerWon) {
+          if (this.muted || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          const notes = playerWon ? [523.25, 659.25, 783.99, 1046.5] : [392, 349.23, 311.13, 261.63];
+          notes.forEach((f, idx) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(f, now + idx * 0.11);
+            gain.gain.setValueAtTime(0.16, now + idx * 0.11);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.11 + 0.25);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now + idx * 0.11);
+            osc.stop(now + idx * 0.11 + 0.26);
+          });
+        }
+      }
+      const sfx = new SoundFX();
+
+      // ========================
+      // 3. GAME STATE
+      // ========================
+      const canvas = document.getElementById('game-canvas');
+      const ctx = canvas.getContext('2d');
+      const container = document.getElementById('arena-container');
+
+      // Load Qian Jun's avatar for the AI stickman head
+      const aiHeadImg = new Image();
+      let aiHeadLoaded = false;
+      aiHeadImg.onload = () => { aiHeadLoaded = true; };
+      aiHeadImg.src = "data:image/jpeg;base64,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";
+
+      const state = {
+        phase: 'menu',          // 'menu' | 'serve' | 'rally' | 'point_over' | 'paused' | 'match_over'
+        prevPhase: 'serve',
+        difficulty: 'medium',   // 'easy' | 'medium' | 'hard'
+        racket: 'spin',         // 'spin' | 'speed' | 'large'
+        oppRacket: 'spin',      // remote player's selected racket in P2P mode
+        gameMode: 'ai',         // 'ai' | 'p2p'
+        p2pRole: null,          // 'host' | 'guest'
+        p2pConnected: false,
+        p2pPingMs: 0,
+        remoteStrokeMode: 'auto',
+        remoteWantServe: false,
+        matchFormat: 1,         // 1 (single 11pt) or 3 (best of 3)
+        scorePlayer: 0,
+        scoreAI: 0,
+        setsPlayer: 0,
+        setsAI: 0,
+        server: 'player',       // 'player' | 'ai'
+        firstServerOfSet: 'player',
+        rallyCount: 0,
+        maxRally: 0,
+        maxSpinRpm: 0,
+        pointTimer: 0,
+        aiServeTimer: 0,
+        strokeMode: 'auto',     // 'auto' | 'topspin' | 'backspin' | 'sideL' | 'sideR'
+
+        // Ball physical state
+        ball: {
+          x: 0, y: HALF_L - 0.1, z: 0.22,
+          vx: 0, vy: 0, vz: 0,
+          spinX: 0,             // sidespin RPM (-4500..+4500), + curves right for player
+          spinY: 0,             // topspin(+) / backspin(-) RPM (-4500..+4500)
+          lastHitter: null,     // 'player' | 'ai'
+          bouncesOnPlayer: 0,
+          bouncesOnAI: 0,
+          isServeShot: false,
+          serveOwnBounce: false,
+          spinPhase: 0,
+          trail: []
+        },
+
+        // Player paddle
+        player: {
+          x: 0, y: HALF_L + 0.12,
+          targetX: 0, targetY: HALF_L + 0.12,
+          vx: 0, vy: 0,
+          swingAnim: 0,         // >0 when just struck
+          hitCooldown: 0
+        },
+
+        // AI paddle & stickman animation
+        ai: {
+          x: 0, y: -HALF_L - 0.12,
+          targetX: 0, targetY: -HALF_L - 0.12,
+          vx: 0, vy: 0,
+          swingAnim: 0,
+          hitCooldown: 0,
+          reactTimer: 0,
+          plannedErrorX: 0,
+          walkPhase: 0,
+          shoutText: '',
+          shoutTimer: 0,
+          shoutMaxTime: 1.6,
+          shoutUrgent: false,
+          shoutCooldown: 0,
+          willMissThisShot: false
+        },
+
+        // Visual FX
+        ripples: [],
+        particles: []
+      };
+
+      // Input tracking (multi-touch safe: paddle drag pointer is isolated from spin buttons)
+      const input = {
+        mouseDownLeft: false,
+        mouseDownRight: false,
+        paddlePointerId: null,
+        lastPointerType: 'mouse',
+        keys: {},
+        pointerActive: false
+      };
+      let matchOverTimeout = null;
+
+      // Layout / Projection cache
+      const view = {
+        w: 800,
+        h: 600,
+        cx: 400,
+        cy: 300,
+        scaleX: 220,
+        scaleY: 180,
+        persp: 0.16   // subtle 2.5D perspective narrowing toward AI end
+      };
+
+      function resizeCanvas() {
+        const rect = container.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        view.w = Math.max(300, rect.width);
+        view.h = Math.max(300, rect.height);
+        canvas.width = Math.floor(view.w * dpr);
+        canvas.height = Math.floor(view.h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        // Fit table comfortably with room behind both baselines for paddles
+        const isMobile = view.w < 640;
+        const availW = view.w * (isMobile ? 0.94 : 0.84);
+        const availH = view.h * (isMobile ? 0.84 : 0.76);
+        const scaleFromH = availH / (TABLE_L + (isMobile ? 0.92 : 0.96));
+        const scaleFromW = availW / (TABLE_W + (isMobile ? 0.28 : 0.55));
+        const baseScale = Math.min(scaleFromH, scaleFromW);
+
+        view.scaleX = baseScale;
+        view.scaleY = baseScale * 0.86;
+        view.cx = view.w / 2;
+        view.cy = view.h / 2 + (isMobile ? 34 : 36);
+      }
+
+      // Project world (x, y, z) to screen (sx, sy, scale)
+      function project(x, y, z = 0) {
+        // y goes from -HALF_L (top/AI) to +HALF_L (bottom/Player)
+        const ny = y / HALF_L; // -1 at AI, +1 at Player
+        const depthScale = 1 + ny * view.persp;
+        const sx = view.cx + x * view.scaleX * depthScale;
+        const sy = view.cy + y * view.scaleY * (1 + ny * 0.05) - z * view.scaleY * 0.95 * depthScale;
+        return { x: sx, y: sy, s: depthScale };
+      }
+
+      // Inverse approximate projection for pointer -> player court (x, y)
+      function screenToPlayerWorld(sx, sy) {
+        const estY = (sy - view.cy) / view.scaleY;
+        const clampedY = Math.max(0.28, Math.min(HALF_L + 0.48, estY));
+        const ny = clampedY / HALF_L;
+        const depthScale = 1 + ny * view.persp;
+        const wx = (sx - view.cx) / (view.scaleX * depthScale);
+        const clampedX = Math.max(-HALF_W - 0.42, Math.min(HALF_W + 0.42, wx));
+        return { x: clampedX, y: clampedY };
+      }
+
+      // ========================
+      // 4. UI ELEMENTS & SYNC
+      // ========================
+      const els = {
+        scoreAI: document.getElementById('score-ai'),
+        scorePlayer: document.getElementById('score-player'),
+        setsAI: document.getElementById('sets-ai'),
+        setsPlayer: document.getElementById('sets-player'),
+        serveDotAI: document.getElementById('serve-dot-ai'),
+        serveDotPlayer: document.getElementById('serve-dot-player'),
+        hudAiLabel: document.getElementById('hud-ai-label'),
+        hudSetBadge: document.getElementById('hud-set-badge'),
+        hudRally: document.getElementById('hud-rally'),
+        spinDot: document.getElementById('spin-dot'),
+        spinTypeText: document.getElementById('spin-type-text'),
+        spinRpm: document.getElementById('spin-rpm'),
+        ballSpeed: document.getElementById('ball-speed'),
+        spinSideBar: document.getElementById('spin-side-bar'),
+        spinTopBar: document.getElementById('spin-top-bar'),
+        callout: document.getElementById('callout-banner'),
+        calloutTitle: document.getElementById('callout-title'),
+        calloutSub: document.getElementById('callout-sub'),
+        modal: document.getElementById('modal-overlay'),
+        modalTitle: document.getElementById('modal-title'),
+        modalSubtitle: document.getElementById('modal-subtitle'),
+        modalStats: document.getElementById('modal-stats'),
+        modalDiffSection: document.getElementById('modal-diff-section'),
+        modalGuide: document.getElementById('modal-guide'),
+        statScore: document.getElementById('stat-score'),
+        statRally: document.getElementById('stat-rally'),
+        statRpm: document.getElementById('stat-rpm'),
+        btnModalPrimary: document.getElementById('btn-modal-primary'),
+        btnModalResume: document.getElementById('btn-modal-resume'),
+        btnFormat: document.getElementById('btn-format'),
+        btnSound: document.getElementById('btn-sound'),
+        iconSoundOn: document.getElementById('icon-sound-on'),
+        iconSoundOff: document.getElementById('icon-sound-off'),
+        btnPause: document.getElementById('btn-pause'),
+        btnRestart: document.getElementById('btn-restart'),
+        serveHint: document.getElementById('serve-hint'),
+        btnServeNow: document.getElementById('btn-serve-now'),
+        mScoreAI: document.getElementById('m-score-ai'),
+        mScorePlayer: document.getElementById('m-score-player'),
+        mSetsAI: document.getElementById('m-sets-ai'),
+        mSetsPlayer: document.getElementById('m-sets-player'),
+        mServeAI: document.getElementById('m-serve-ai'),
+        mServePlayer: document.getElementById('m-serve-player'),
+        mRally: document.getElementById('m-rally'),
+        mSpinDot: document.getElementById('m-spin-dot'),
+        mSpinType: document.getElementById('m-spin-type'),
+        mSpinRpm: document.getElementById('m-spin-rpm'),
+        mBallSpeed: document.getElementById('m-ball-speed'),
+        aiSpinBanner: document.getElementById('ai-spin-banner'),
+        aiSpinPill: document.getElementById('ai-spin-pill'),
+        aiSpinDot: document.getElementById('ai-spin-dot'),
+        aiSpinLabel: document.getElementById('ai-spin-label'),
+        aiSpinHint: document.getElementById('ai-spin-hint'),
+        netToast: document.getElementById('net-toast'),
+        netToastText: document.getElementById('net-toast-text'),
+        tabModeAI: document.getElementById('tab-mode-ai'),
+        tabModeP2P: document.getElementById('tab-mode-p2p'),
+        modalP2PSection: document.getElementById('modal-p2p-section'),
+        p2pStatusBadge: document.getElementById('p2p-status-badge'),
+        btnP2PHost: document.getElementById('btn-p2p-host'),
+        p2pHostBox: document.getElementById('p2p-host-box'),
+        wsRoomCodeDisplay: document.getElementById('ws-room-code-display'),
+        btnCopyOffer: document.getElementById('btn-copy-offer'),
+        wsRoomInput: document.getElementById('ws-room-input'),
+        btnWsJoin: document.getElementById('btn-ws-join'),
+        p2pMsg: document.getElementById('p2p-msg')
+      };
+
+      let calloutTimeout = null;
+      function showCallout(title, sub = '', duration = 1200) {
+        els.calloutTitle.textContent = title;
+        els.calloutSub.textContent = sub;
+        els.callout.style.opacity = '1';
+        els.callout.style.transform = 'translate(-50%, -50%) scale(1)';
+        clearTimeout(calloutTimeout);
+        calloutTimeout = setTimeout(() => {
+          els.callout.style.opacity = '0';
+          els.callout.style.transform = 'translate(-50%, -44%) scale(0.95)';
+        }, duration);
+      }
+
+      let netToastTimeout = null;
+      function showNetToast(text, duration = 950) {
+        els.netToastText.textContent = text;
+        els.netToast.style.opacity = '1';
+        clearTimeout(netToastTimeout);
+        netToastTimeout = setTimeout(() => {
+          els.netToast.style.opacity = '0';
+        }, duration);
+      }
+
+      function updateHUD() {
+        const prof = AI_PROFILES[state.difficulty];
+        if (state.gameMode === 'p2p') {
+          const roleTag = state.p2pRole === 'host' ? '房主' : '好友';
+          els.hudAiLabel.textContent = state.p2pConnected
+            ? `联机对战 · ${state.p2pPingMs > 0 ? state.p2pPingMs + 'ms' : roleTag}`
+            : '联机 · 未连接';
+          els.hudAiLabel.style.color = '#34d399';
+        } else {
+          els.hudAiLabel.textContent = `钱军 · ${prof.name}`;
+          els.hudAiLabel.style.color = prof.color;
+        }
+        els.scoreAI.textContent = state.scoreAI;
+        els.scorePlayer.textContent = state.scorePlayer;
+        els.hudRally.textContent = `${state.rallyCount} 拍`;
+        els.mScoreAI.textContent = state.scoreAI;
+        els.mScorePlayer.textContent = state.scorePlayer;
+        els.mRally.textContent = `${state.rallyCount}拍`;
+
+        if (state.matchFormat === 3) {
+          els.setsAI.classList.remove('hidden');
+          els.setsPlayer.classList.remove('hidden');
+          els.setsAI.textContent = `(${state.setsAI})`;
+          els.setsPlayer.textContent = `(${state.setsPlayer})`;
+          els.mSetsAI.classList.remove('hidden');
+          els.mSetsPlayer.classList.remove('hidden');
+          els.mSetsAI.textContent = `(${state.setsAI})`;
+          els.mSetsPlayer.textContent = `(${state.setsPlayer})`;
+          const setNum = state.setsAI + state.setsPlayer + 1;
+          els.hudSetBadge.textContent = `第 ${Math.min(3, setNum)}/3 局`;
+        } else {
+          els.setsAI.classList.add('hidden');
+          els.setsPlayer.classList.add('hidden');
+          els.mSetsAI.classList.add('hidden');
+          els.mSetsPlayer.classList.add('hidden');
+          els.hudSetBadge.textContent = '11分单局';
+        }
+
+        els.serveDotAI.style.opacity = state.server === 'ai' ? '1' : '0';
+        els.serveDotPlayer.style.opacity = state.server === 'player' ? '1' : '0';
+        els.mServeAI.style.opacity = state.server === 'ai' ? '1' : '0';
+        els.mServePlayer.style.opacity = state.server === 'player' ? '1' : '0';
+
+        const playerWaitingServe = state.phase === 'serve' && state.server === 'player';
+        els.serveHint.classList.toggle('hidden', !playerWaitingServe);
+        els.btnServeNow.classList.toggle('hidden', !playerWaitingServe);
+
+        // Update telemetry
+        const b = state.ball;
+        const speedMs = Math.hypot(b.vx, b.vy, b.vz);
+        const kmh = Math.round(speedMs * 11.5); // realistic visual scale to table tennis km/h
+        els.ballSpeed.textContent = `${kmh} km/h`;
+
+        const totalSpin = Math.round(Math.hypot(b.spinX, b.spinY));
+        els.spinRpm.textContent = `${totalSpin}`;
+
+        const spinInfo = classifySpin(b.spinX, b.spinY);
+        els.spinTypeText.textContent = spinInfo.label;
+        els.spinTypeText.style.color = spinInfo.color;
+        els.spinDot.style.backgroundColor = spinInfo.color;
+        els.mSpinType.textContent = spinInfo.label;
+        els.mSpinType.style.color = spinInfo.color;
+        els.mSpinDot.style.backgroundColor = spinInfo.color;
+        els.mSpinRpm.textContent = `${totalSpin}`;
+        els.mBallSpeed.textContent = `${kmh}km/h`;
+
+        // Prominent Qian Jun Spin Banner in top-center blank area
+        if (state.phase === 'rally' && b.lastHitter === 'ai') {
+          els.aiSpinBanner.style.opacity = '1';
+          els.aiSpinDot.style.backgroundColor = spinInfo.color;
+          els.aiSpinLabel.textContent = spinInfo.label;
+          els.aiSpinLabel.style.color = spinInfo.color;
+          els.aiSpinPill.style.borderColor = spinInfo.color;
+
+          let dirHint = `${totalSpin} 转`;
+          if (Math.abs(b.spinX) > Math.abs(b.spinY) * 1.1 && Math.abs(b.spinX) >= 800) {
+            dirHint = b.spinX > 0 ? `→ 右拐 ${totalSpin}` : `← 左拐 ${totalSpin}`;
+          } else if (b.spinY > 900) {
+            dirHint = `↓ 急坠前冲 ${totalSpin}`;
+          } else if (b.spinY < -900) {
+            dirHint = `↑ 飘浮回咬 ${totalSpin}`;
+          }
+          els.aiSpinHint.textContent = dirHint;
+        } else if (state.phase === 'rally' && b.lastHitter === 'player') {
+          els.aiSpinBanner.style.opacity = '0.45';
+          els.aiSpinPill.style.borderColor = 'rgba(100, 116, 139, 0.5)';
+        } else {
+          els.aiSpinBanner.style.opacity = '0';
+        }
+
+        // Spin bars
+        const sideNorm = Math.max(-1, Math.min(1, b.spinX / 3600));
+        if (sideNorm >= 0) {
+          els.spinSideBar.style.left = '50%';
+          els.spinSideBar.style.width = `${sideNorm * 50}%`;
+        } else {
+          els.spinSideBar.style.left = `${50 + sideNorm * 50}%`;
+          els.spinSideBar.style.width = `${-sideNorm * 50}%`;
+        }
+
+        const topNorm = Math.max(-1, Math.min(1, b.spinY / 3600));
+        els.spinTopBar.style.backgroundColor = topNorm >= 0 ? '#fb923c' : '#38bdf8';
+        if (topNorm >= 0) {
+          els.spinTopBar.style.left = '50%';
+          els.spinTopBar.style.width = `${topNorm * 50}%`;
+        } else {
+          els.spinTopBar.style.left = `${50 + topNorm * 50}%`;
+          els.spinTopBar.style.width = `${-topNorm * 50}%`;
+        }
+      }
+
+      function classifySpin(spinX, spinY) {
+        const absX = Math.abs(spinX);
+        const absY = Math.abs(spinY);
+        if (absX < 550 && absY < 550) {
+          return { label: '平击球', color: '#e2e8f0', trail: 'rgba(254, 240, 138, 0.75)' };
+        }
+        if (absX > absY * 1.15 && absX >= 800) {
+          const dir = spinX > 0 ? '右侧旋' : '左侧旋';
+          return { label: dir, color: '#c084fc', trail: 'rgba(192, 132, 252, 0.85)' };
+        }
+        if (spinY > 0) {
+          const extra = absX > 900 ? (spinX > 0 ? '右拐弧圈' : '左拐弧圈') : '上旋弧圈';
+          return { label: extra, color: '#fb923c', trail: 'rgba(251, 146, 60, 0.88)' };
+        } else {
+          const extra = absX > 900 ? (spinX > 0 ? '右侧下旋' : '左侧下旋') : '下旋削球';
+          return { label: extra, color: '#38bdf8', trail: 'rgba(56, 189, 248, 0.88)' };
+        }
+      }
+
+      function syncDifficultyUI() {
+        document.querySelectorAll('.diff-btn').forEach(btn => {
+          const active = btn.dataset.diff === state.difficulty;
+          btn.className = 'diff-btn btn-pill px-2.5 py-1 rounded-md text-xs font-semibold ' + (
+            active
+              ? (state.difficulty === 'easy' ? 'bg-emerald-600 text-white shadow'
+                : state.difficulty === 'hard' ? 'bg-rose-600 text-white shadow'
+                : 'bg-sky-600 text-white shadow')
+              : 'text-slate-300 hover:text-white'
+          );
+        });
+        document.querySelectorAll('.modal-diff-btn').forEach(btn => {
+          const d = btn.dataset.modalDiff;
+          const active = d === state.difficulty;
+          if (active) {
+            const borderCol = d === 'easy' ? 'border-emerald-500 bg-emerald-950/40'
+              : d === 'hard' ? 'border-rose-500 bg-rose-950/40'
+              : 'border-sky-500 bg-sky-950/40';
+            btn.className = `modal-diff-btn btn-pill rounded-xl p-2.5 text-left border-2 ${borderCol}`;
+          } else {
+            btn.className = 'modal-diff-btn btn-pill rounded-xl p-2.5 text-left border border-slate-700/80 bg-slate-900/70 hover:border-slate-500';
+          }
+        });
+      }
+
+      function syncRacketUI() {
+        document.querySelectorAll('.racket-btn').forEach(btn => {
+          const r = btn.dataset.racket;
+          const active = r === state.racket;
+          if (active) {
+            const cls = r === 'spin' ? 'border-purple-500 bg-purple-950/45'
+              : r === 'speed' ? 'border-orange-500 bg-orange-950/45'
+              : 'border-emerald-500 bg-emerald-950/45';
+            btn.className = `racket-btn btn-pill rounded-xl p-2.5 text-left border-2 ${cls}`;
+          } else {
+            btn.className = 'racket-btn btn-pill rounded-xl p-2.5 text-left border border-slate-700/80 bg-slate-900/70 hover:border-slate-500';
+          }
+        });
+      }
+
+      function syncStrokeModeUI() {
+        const base = 'stroke-btn btn-pill flex-1 sm:flex-initial px-1.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs whitespace-nowrap ';
+        document.querySelectorAll('.stroke-btn').forEach(btn => {
+          const active = btn.dataset.mode === state.strokeMode;
+          const m = btn.dataset.mode;
+          if (active) {
+            if (m === 'topspin') btn.className = base + 'font-bold bg-orange-600 text-white border border-orange-400 shadow';
+            else if (m === 'backspin') btn.className = base + 'font-bold bg-sky-600 text-white border border-sky-400 shadow';
+            else if (m === 'sideL' || m === 'sideR') btn.className = base + 'font-bold bg-purple-600 text-white border border-purple-400 shadow';
+            else btn.className = base + 'font-bold bg-slate-600 text-white border border-slate-400 shadow';
+          } else {
+            if (m === 'topspin') btn.className = base + 'font-semibold bg-slate-800/80 text-orange-300 border border-orange-500/30 hover:bg-orange-950/60';
+            else if (m === 'backspin') btn.className = base + 'font-semibold bg-slate-800/80 text-sky-300 border border-sky-500/30 hover:bg-sky-950/60';
+            else if (m === 'sideL' || m === 'sideR') btn.className = base + 'font-semibold bg-slate-800/80 text-purple-300 border border-purple-500/30 hover:bg-purple-950/60';
+            else btn.className = base + 'font-semibold bg-slate-800/80 text-slate-300 border border-slate-700 hover:bg-slate-700';
+          }
+        });
+      }
+
+      // ========================
+      // 4B. WEBSOCKET 4-DIGIT ROOM MULTIPLAYER
+      // ========================
+      const p2p = {
+        ws: null,
+        roomCode: '',
+        lastSendTime: 0,
+        lastPingSent: 0
+      };
+
+      function setP2PMessage(msg, isError = false) {
+        if (!msg) { els.p2pMsg.classList.add('hidden'); return; }
+        els.p2pMsg.textContent = msg;
+        els.p2pMsg.className = 'text-[11px] ' + (isError ? 'text-rose-400' : 'text-amber-300');
+        els.p2pMsg.classList.remove('hidden');
+      }
+
+      function setP2PBadge(text, colorCls) {
+        els.p2pStatusBadge.textContent = text;
+        els.p2pStatusBadge.className = 'text-[10px] px-2 py-0.5 rounded-full font-semibold ' + colorCls;
+      }
+
+      function copyTextSafe(text, btnEl) {
+        if (!text) return;
+        const done = () => {
+          const orig = btnEl.textContent;
+          btnEl.textContent = '已复制';
+          setTimeout(() => { btnEl.textContent = orig; }, 1200);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+        } else {
+          fallbackCopy(text, done);
+        }
+      }
+
+      function fallbackCopy(text, cb) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          cb();
+        } catch (e) {}
+      }
+
+      function closeP2P() {
+        if (p2p.ws) {
+          try {
+            if (p2p.ws.readyState === 1) p2p.ws.send(JSON.stringify({ t: 'leave_room' }));
+            p2p.ws.close();
+          } catch (e) {}
+          p2p.ws = null;
+        }
+        p2p.roomCode = '';
+        state.p2pConnected = false;
+        state.p2pPingMs = 0;
+        els.p2pHostBox.classList.add('hidden');
+        setP2PBadge('未连接', 'bg-slate-800 text-slate-300');
+      }
+
+      function sendP2P(obj) {
+        if (p2p.ws && p2p.ws.readyState === 1) {
+          try { p2p.ws.send(JSON.stringify(obj)); } catch (e) {}
+        }
+      }
+
+      function ensureWS(onReady) {
+        if (p2p.ws && p2p.ws.readyState === 1) { onReady(); return; }
+        if (p2p.ws) { try { p2p.ws.close(); } catch (e) {} }
+        const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const url = `${proto}//${location.host}/ws`;
+        setP2PBadge('连接服务器...', 'bg-amber-600 text-white');
+        setP2PMessage('正在连接联机服务器...');
+        try {
+          const ws = new WebSocket(url);
+          p2p.ws = ws;
+          ws.onopen = () => {
+            setP2PBadge('已连服务器', 'bg-sky-600 text-white');
+            onReady();
+          };
+          ws.onmessage = (ev) => {
+            try {
+              const msg = JSON.parse(ev.data);
+              if (msg.t === 'room_created') {
+                p2p.roomCode = msg.code;
+                state.p2pRole = 'host';
+                els.wsRoomCodeDisplay.textContent = msg.code;
+                els.p2pHostBox.classList.remove('hidden');
+                setP2PBadge(`房间 ${msg.code} 等待加入`, 'bg-indigo-600 text-white');
+                setP2PMessage(`房间 ${msg.code} 已创建！好友输入此 4 位房号即可立刻开打。`);
+              } else if (msg.t === 'room_ready') {
+                p2p.roomCode = msg.code;
+                state.p2pRole = msg.role;
+                state.p2pConnected = true;
+                state.gameMode = 'p2p';
+                setP2PBadge(`房间 ${msg.code} 对战中`, 'bg-emerald-600 text-white');
+                setP2PMessage('');
+                sendP2P({ t: 'rk', r: state.racket });
+                if (state.p2pRole === 'host') {
+                  startNewMatch();
+                } else {
+                  els.modal.classList.add('hidden');
+                  state.phase = 'serve';
+                  showCallout('联机成功！', `已加入房间 ${msg.code}，准备开打`, 1400);
+                }
+                updateHUD();
+              } else if (msg.t === 'room_error') {
+                setP2PMessage(msg.msg || '加入房间失败', true);
+                setP2PBadge('加入失败', 'bg-rose-600 text-white');
+              } else if (msg.t === 'peer_left') {
+                state.p2pConnected = false;
+                setP2PBadge('对手已离开', 'bg-rose-600 text-white');
+                showCallout('对手已离开房间', '可重新创建或切换单人挑战钱军', 2200);
+                updateHUD();
+              } else {
+                handleP2PMessage(msg);
+              }
+            } catch (e) {}
+          };
+          ws.onclose = () => {
+            if (state.p2pConnected) {
+              state.p2pConnected = false;
+              showCallout('服务器连接已断开', '请重新加入房间', 2000);
+            }
+            setP2PBadge('未连接', 'bg-slate-800 text-slate-300');
+            updateHUD();
+          };
+          ws.onerror = () => {
+            setP2PMessage('无法连接联机服务器，请先运行 npm start 启动服务端', true);
+            setP2PBadge('连接失败', 'bg-rose-600 text-white');
+          };
+        } catch (err) {
+          setP2PMessage('请在运行 npm start 后通过 http://... 打开本页面联机', true);
+        }
+      }
+
+      function handleP2PMessage(msg) {
+        if (!msg || !msg.t) return;
+        if (msg.t === 'rk') {
+          state.oppRacket = RACKETS[msg.r] ? msg.r : 'spin';
+        } else if (msg.t === 'ping') {
+          sendP2P({ t: 'pong', ts: msg.ts });
+        } else if (msg.t === 'pong') {
+          state.p2pPingMs = Math.max(1, Math.round(performance.now() - msg.ts));
+        } else if (msg.t === 'in' && state.p2pRole === 'host') {
+          // Guest input mirrored to Host's top half
+          const ai = state.ai;
+          ai.targetX = -msg.x;
+          ai.targetY = -msg.y;
+          ai.vx = -msg.vx;
+          ai.vy = -msg.vy;
+          state.remoteStrokeMode = msg.m || 'auto';
+          if (msg.r && RACKETS[msg.r]) state.oppRacket = msg.r;
+          if (msg.sv && state.phase === 'serve' && state.server === 'ai') {
+            executeGuestServeOnHost();
+          }
+        } else if (msg.t === 'st' && state.p2pRole === 'guest') {
+          // Host authoritative state mirrored to Guest's bottom-player view!
+          const b = state.ball;
+          b.x = -msg.bx;
+          b.y = -msg.by;
+          b.z = msg.bz;
+          b.vx = -msg.bvx;
+          b.vy = -msg.bvy;
+          b.vz = msg.bvz;
+          b.spinX = -msg.sx;
+          b.spinY = msg.sy;
+          b.lastHitter = msg.lh === 'player' ? 'ai' : (msg.lh === 'ai' ? 'player' : null);
+
+          const spinColor = classifySpin(b.spinX, b.spinY).trail;
+          b.trail.push({ x: b.x, y: b.y, z: b.z, color: spinColor });
+          if (b.trail.length > 22) b.trail.shift();
+
+          // Host paddle appears on top (state.ai) for Guest
+          state.ai.x = -msg.hx;
+          state.ai.y = -msg.hy;
+          state.ai.vx = -msg.hvx;
+          state.ai.vy = -msg.hvy;
+          state.ai.swingAnim = msg.hs;
+          state.player.swingAnim = Math.max(state.player.swingAnim, msg.gs);
+
+          state.phase = msg.ph;
+          // Swap scores so Guest always sees their own score as "你"
+          state.scorePlayer = msg.sa;
+          state.scoreAI = msg.sp;
+          state.setsPlayer = msg.sta;
+          state.setsAI = msg.stp;
+          state.server = msg.srv === 'player' ? 'ai' : 'player';
+          state.rallyCount = msg.rc;
+          if (msg.hr && RACKETS[msg.hr]) state.oppRacket = msg.hr;
+          if (msg.ph === 'serve') b.trail = [];
+          updateHUD();
+        } else if (msg.t === 'ev' && state.p2pRole === 'guest') {
+          if (msg.k === 'bounce') {
+            sfx.playBounce(msg.v || 0.7);
+            spawnRipple(-msg.x, -msg.y, msg.c || '#fef08a');
+          } else if (msg.k === 'hit') {
+            sfx.playPaddleHit(msg.v || 0.7, msg.sp || 0);
+            spawnHitParticles(-msg.x, -msg.y, msg.z || 0.1, msg.c || '#fef08a');
+          } else if (msg.k === 'net') {
+            sfx.playNet();
+          } else if (msg.k === 'nt') {
+            showNetToast(msg.txt, 950);
+          } else if (msg.k === 'co') {
+            showCallout(msg.ti, msg.su || '', 1150);
+          } else if (msg.k === 'mo') {
+            sfx.playVictory(msg.gw);
+            showMatchOverModal(msg.gw);
+          }
+        }
+      }
+
+      function executeGuestServeOnHost() {
+        if (state.phase !== 'serve' || state.server !== 'ai') return;
+        const b = state.ball;
+        const ai = state.ai;
+        const mode = state.remoteStrokeMode || 'auto';
+        const rk = RACKETS[state.oppRacket] || RACKETS.spin;
+
+        b.x = Math.max(-HALF_W + 0.12, Math.min(HALF_W - 0.12, ai.x));
+        b.y = -HALF_L + 0.05;
+        b.z = 0.24;
+        b.isServeShot = true;
+        b.serveOwnBounce = false;
+        b.bouncesOnPlayer = 0;
+        b.bouncesOnAI = 0;
+        b.lastHitter = 'ai';
+        b.trail = [];
+
+        let targetX = -b.x * 0.45 + Math.max(-0.5, Math.min(0.5, ai.vx * 0.16));
+        targetX = Math.max(-HALF_W + 0.12, Math.min(HALF_W - 0.12, targetX));
+
+        let spinX = Math.max(-2600, Math.min(2600, ai.vx * 780));
+        let spinY = 500;
+        let vy = 2.95;
+        let vz = -1.52;
+
+        if (mode === 'topspin') { spinY = 2100; vy = 3.02; vz = -1.56; }
+        else if (mode === 'backspin') { spinY = -2200; vy = 2.85; vz = -1.48; }
+        else if (mode === 'sideL') { spinX = 2400; spinY = 400; vy = 2.92; targetX -= 0.22; }
+        else if (mode === 'sideR') { spinX = -2400; spinY = 400; vy = 2.92; targetX += 0.22; }
+
+        spinX = Math.max(-4600, Math.min(4600, spinX * rk.spinMult));
+        spinY = Math.max(-4600, Math.min(4600, spinY * rk.spinMult));
+        if (state.oppRacket === 'speed') { vy *= 1.07; vz *= 1.04; }
+
+        const flightTime = 0.62 * (state.oppRacket === 'speed' ? 0.92 : 1.0);
+        b.vx = (targetX - b.x) / flightTime - (MAGNUS_SIDE * spinX * Math.abs(vy) * flightTime * 0.45);
+        b.vy = vy;
+        b.vz = vz;
+        b.spinX = spinX;
+        b.spinY = spinY;
+
+        ai.swingAnim = 1.0;
+        ai.hitCooldown = 0.22;
+        state.phase = 'rally';
+        state.rallyCount = 1;
+        trackSpinPeak();
+        sfx.playPaddleHit(0.65, Math.hypot(spinX, spinY));
+        sendP2P({ t: 'ev', k: 'hit', x: b.x, y: b.y, z: b.z, v: 0.65, sp: Math.hypot(spinX, spinY), c: classifySpin(spinX, spinY).color });
+        updateHUD();
+      }
+
+      function handleGuestHitOnHost() {
+        const b = state.ball;
+        const ai = state.ai;
+        if (ai.hitCooldown > 0 || b.lastHitter === 'ai' || b.bouncesOnAI < 1) return;
+
+        const rk = RACKETS[state.oppRacket] || RACKETS.spin;
+        const dx = b.x - ai.x;
+        const dy = b.y - ai.y;
+        const worldDist = Math.hypot(dx, dy);
+        const worldHitRadius = 0.34 * rk.hitAreaMult;
+
+        if (b.vy < 0 && b.z < 0.92 && worldDist < worldHitRadius) {
+          const mode = state.remoteStrokeMode || 'auto';
+          let spinX = Math.max(-3800, Math.min(3800, ai.vx * 920));
+          let spinY = Math.max(-2200, Math.min(2600, ai.vy * 680 + 350));
+
+          const incomingSideInfluence = b.spinX * 0.14;
+          const incomingTopInfluence = -b.spinY * 0.10;
+
+          let flightTime = 0.43;
+          let targetY = HALF_L - 0.36 - Math.random() * 0.22;
+
+          if (mode === 'topspin') { spinY = Math.min(4400, 2750 + Math.abs(ai.vy) * 440); flightTime = 0.36; targetY = HALF_L - 0.30 - Math.random() * 0.20; }
+          else if (mode === 'backspin') { spinY = -Math.min(4200, 2550 + Math.abs(ai.vx) * 260); flightTime = 0.56; targetY = HALF_L - 0.48 - Math.random() * 0.26; }
+          else if (mode === 'sideL') { spinX = 3000; spinY = 950; flightTime = 0.42; }
+          else if (mode === 'sideR') { spinX = -3000; spinY = 950; flightTime = 0.42; }
+
+          spinX = Math.max(-5200, Math.min(5200, spinX * rk.spinMult));
+          spinY = Math.max(-5200, Math.min(5200, spinY * rk.spinMult));
+          flightTime *= rk.flightTimeMult;
+
+          let aimX = dx * 1.8 + ai.vx * 0.18 + incomingSideInfluence * 0.00012;
+          const targetX = Math.max(-HALF_W + 0.18, Math.min(HALF_W - 0.18, aimX));
+          targetY = Math.min(HALF_L - 0.24, Math.max(0.28, targetY - incomingTopInfluence * 0.00010));
+
+          const distRatio = Math.max(0.58, Math.min(1.12, Math.abs(targetY - b.y) / 2.25));
+          flightTime = Math.max(0.24, flightTime * distRatio);
+          const shot = computeBallisticShot(b.x, b.y, Math.max(0.06, b.z), targetX, targetY, flightTime, spinX, spinY);
+
+          b.vx = shot.vx; b.vy = shot.vy; b.vz = shot.vz;
+          b.spinX = spinX; b.spinY = spinY;
+          b.lastHitter = 'ai';
+          b.bouncesOnPlayer = 0;
+          b.bouncesOnAI = 0;
+          b.isServeShot = false;
+
+          ai.swingAnim = 1.0;
+          ai.hitCooldown = 0.20;
+          state.rallyCount++;
+          if (state.rallyCount > state.maxRally) state.maxRally = state.rallyCount;
+          trackSpinPeak();
+
+          const powerNorm = Math.min(1, Math.hypot(b.vx, b.vy) / 6.5);
+          const col = classifySpin(spinX, spinY).color;
+          sfx.playPaddleHit(powerNorm, Math.hypot(spinX, spinY));
+          spawnHitParticles(b.x, b.y, b.z, col);
+          sendP2P({ t: 'ev', k: 'hit', x: b.x, y: b.y, z: b.z, v: powerNorm, sp: Math.hypot(spinX, spinY), c: col });
+          updateHUD();
+        }
+      }
+
+      // ========================
+      // 5. MATCH & SERVE LOGIC
+      // ========================
+      function startNewMatch() {
+        sfx.init();
+        if (matchOverTimeout) { clearTimeout(matchOverTimeout); matchOverTimeout = null; }
+        state.scorePlayer = 0;
+        state.scoreAI = 0;
+        state.setsPlayer = 0;
+        state.setsAI = 0;
+        state.rallyCount = 0;
+        state.maxRally = 0;
+        state.maxSpinRpm = 0;
+        state.firstServerOfSet = 'player';
+        state.server = 'player';
+        els.modal.classList.add('hidden');
+        setupServe();
+        updateHUD();
+        showCallout('比赛开始！', `对手：钱军（${AI_PROFILES[state.difficulty].name}）`, 1300);
+      }
+
+      function computeCurrentServer() {
+        const total = state.scorePlayer + state.scoreAI;
+        let switches;
+        if (state.scorePlayer >= 10 && state.scoreAI >= 10) {
+          // Deuce: alternate every 1 point
+          switches = 10 + (total - 20);
+        } else {
+          switches = Math.floor(total / 2);
+        }
+        return (switches % 2 === 0) ? state.firstServerOfSet : (state.firstServerOfSet === 'player' ? 'ai' : 'player');
+      }
+
+      function setupServe() {
+        state.phase = 'serve';
+        state.rallyCount = 0;
+        state.server = computeCurrentServer();
+        const b = state.ball;
+        b.vx = 0; b.vy = 0; b.vz = 0;
+        b.spinX = 0; b.spinY = 0;
+        b.bouncesOnPlayer = 0;
+        b.bouncesOnAI = 0;
+        b.isServeShot = true;
+        b.serveOwnBounce = false;
+        b.trail = [];
+        b.lastHitter = state.server;
+
+        if (state.server === 'player') {
+          b.x = Math.max(-HALF_W + 0.15, Math.min(HALF_W - 0.15, state.player.x));
+          b.y = HALF_L - 0.08;
+          b.z = 0.24;
+        } else {
+          state.ai.targetX = (Math.random() - 0.5) * 0.7;
+          state.ai.targetY = -HALF_L - 0.12;
+          b.x = state.ai.x;
+          b.y = -HALF_L + 0.08;
+          b.z = 0.24;
+          state.aiServeTimer = 0.85;
+        }
+        updateHUD();
+      }
+
+      function getActivePlayerSpinInput() {
+        // Explicit keyboard hold overrides always work even while dragging the paddle
+        if (input.keys['Space']) return 'topspin';
+        if (input.keys['ShiftLeft'] || input.keys['ShiftRight']) return 'backspin';
+        if (input.keys['KeyQ']) return 'sideL';
+        if (input.keys['KeyE']) return 'sideR';
+        // Mouse right-click always gives backspin; mouse left-click gives topspin ONLY when mode is 'auto'
+        // Touch dragging NEVER overrides state.strokeMode, so multi-touch spin switching works seamlessly!
+        if (input.mouseDownRight) return 'backspin';
+        if (input.mouseDownLeft && state.strokeMode === 'auto') return 'topspin';
+        return state.strokeMode;
+      }
+
+      function executePlayerServe() {
+        if (state.phase !== 'serve' || state.server !== 'player') return;
+        sfx.init();
+        if (state.gameMode === 'p2p' && state.p2pRole === 'guest') {
+          sendP2P({ t: 'in', x: state.player.x, y: state.player.y, vx: state.player.vx, vy: state.player.vy, m: getActivePlayerSpinInput(), r: state.racket, sv: true });
+          return;
+        }
+        const b = state.ball;
+        const p = state.player;
+        const mode = getActivePlayerSpinInput();
+
+        b.x = Math.max(-HALF_W + 0.12, Math.min(HALF_W - 0.12, p.x));
+        b.y = HALF_L - 0.05;
+        b.z = 0.24;
+        b.isServeShot = true;
+        b.serveOwnBounce = false;
+        b.bouncesOnPlayer = 0;
+        b.bouncesOnAI = 0;
+        b.lastHitter = 'player';
+        b.trail = [];
+
+        // Target opposite court nicely with serve bounce on player side first
+        let targetX = -b.x * 0.45 + Math.max(-0.5, Math.min(0.5, p.vx * 0.16));
+        targetX = Math.max(-HALF_W + 0.12, Math.min(HALF_W - 0.12, targetX));
+
+        let spinX = Math.max(-2600, Math.min(2600, p.vx * 780));
+        let spinY = 500;
+        let vy = -2.95;
+        let vz = -1.48; // strike downward so it bounces cleanly on player's side first
+
+        if (mode === 'topspin') {
+          spinY = 2100;
+          vy = -3.02; // topspin bounce kick accelerates onto opponent's half cleanly
+          vz = -1.55;
+        } else if (mode === 'backspin') {
+          spinY = -2200;
+          vy = -2.85;
+          vz = -1.46;
+        } else if (mode === 'sideL') {
+          spinX = -2400;
+          spinY = 400;
+          vy = -2.92;
+          targetX += 0.22;
+        } else if (mode === 'sideR') {
+          spinX = 2400;
+          spinY = 400;
+          vy = -2.92;
+          targetX -= 0.22;
+        }
+
+        const rk = RACKETS[state.racket];
+        spinX = Math.max(-4600, Math.min(4600, spinX * rk.spinMult));
+        spinY = Math.max(-4600, Math.min(4600, spinY * rk.spinMult));
+        if (state.racket === 'speed') {
+          vy *= 1.07;
+          vz *= 1.04;
+        }
+
+        // Aim vx toward targetX
+        const flightTime = 0.62 * (state.racket === 'speed' ? 0.92 : 1.0);
+        b.vx = (targetX - b.x) / flightTime - (MAGNUS_SIDE * spinX * Math.abs(vy) * flightTime * 0.45);
+        b.vy = vy;
+        b.vz = vz;
+        b.spinX = spinX;
+        b.spinY = spinY;
+
+        p.swingAnim = 1.0;
+        p.hitCooldown = 0.22;
+        state.phase = 'rally';
+        state.rallyCount = 1;
+        trackSpinPeak();
+        sfx.playPaddleHit(0.65, Math.hypot(spinX, spinY));
+        planAIReturn();
+        updateHUD();
+      }
+
+      function executeAIServe() {
+        const prof = AI_PROFILES[state.difficulty];
+        const b = state.ball;
+        const ai = state.ai;
+
+        b.x = Math.max(-HALF_W + 0.15, Math.min(HALF_W - 0.15, ai.x));
+        b.y = -HALF_L + 0.05;
+        b.z = 0.24;
+        b.isServeShot = true;
+        b.serveOwnBounce = false;
+        b.bouncesOnPlayer = 0;
+        b.bouncesOnAI = 0;
+        b.lastHitter = 'ai';
+        b.trail = [];
+
+        const targetX = (Math.random() - 0.5) * TABLE_W * 0.72;
+        let spinX = 0;
+        let spinY = 400;
+        let vy = 2.75 * prof.returnSpeedScale;
+
+        const r = Math.random();
+        if (r < prof.sideSpinChance) {
+          spinX = (Math.random() < 0.5 ? -1 : 1) * (1500 + Math.random() * 1400);
+          spinY = (Math.random() - 0.3) * 1400;
+        } else if (r < prof.sideSpinChance + prof.chopChance) {
+          spinY = -(1400 + Math.random() * 1400);
+          vy *= 0.88;
+        } else if (r < prof.sideSpinChance + prof.chopChance + prof.attackChance * 0.5) {
+          spinY = 1600 + Math.random() * 1300;
+          vy *= 1.06;
+        }
+
+        const flightTime = 0.68;
+        b.vx = (targetX - b.x) / flightTime - (MAGNUS_SIDE * spinX * Math.abs(vy) * flightTime * 0.45);
+        b.vy = vy;
+        // Reliable net clearance on AI serves across all tiers
+        b.vz = -1.56;
+        b.spinX = spinX;
+        b.spinY = spinY;
+
+        ai.swingAnim = 1.0;
+        ai.hitCooldown = 0.22;
+        state.phase = 'rally';
+        state.rallyCount = 1;
+        trackSpinPeak();
+        sfx.playPaddleHit(0.65, Math.hypot(spinX, spinY));
+        updateHUD();
+      }
+
+      function trackSpinPeak() {
+        const rpm = Math.round(Math.hypot(state.ball.spinX, state.ball.spinY));
+        if (rpm > state.maxSpinRpm) state.maxSpinRpm = rpm;
+      }
+
+      const QIANJUN_RALLY_LINES = ['菜', '好无趣在看', '帮我录个视频', '霸王拧', '爆扣', '哦吼'];
+
+      function triggerQianJunShout(text, duration = 1.65, urgent = false) {
+        const ai = state.ai;
+        if (!urgent && ai.shoutCooldown > 0) return;
+        ai.shoutText = text;
+        ai.shoutTimer = duration;
+        ai.shoutMaxTime = duration;
+        ai.shoutUrgent = urgent;
+        ai.shoutCooldown = urgent ? 1.2 : 2.3;
+
+        // Optional lightweight Chinese voice shout when sound is enabled
+        if (!sfx.muted && typeof window !== 'undefined' && 'speechSynthesis' in window) {
+          try {
+            window.speechSynthesis.cancel();
+            const u = new SpeechSynthesisUtterance(text);
+            u.lang = 'zh-CN';
+            u.rate = urgent ? 1.28 : 1.18;
+            u.pitch = urgent ? 1.15 : 1.05;
+            u.volume = 0.85;
+            window.speechSynthesis.speak(u);
+          } catch (e) {}
+        }
+      }
+
+      // ========================
+      // 6. STROKE & BALLISTIC SOLVER
+      // ========================
+      // Computes a physically valid (vx, vy, vz) that clears the net and lands at (targetX, targetY)
+      // taking gravity AND Magnus topspin/backspin/sidespin into account!
+      function computeBallisticShot(fromX, fromY, fromZ, targetX, targetY, flightTime, spinX, spinY) {
+        let T = flightTime;
+        let vy = (targetY - fromY) / T;
+        // Effective vertical acceleration during flight: g - MAGNUS_TOP * spinY * |vy|
+        let effAz = GRAVITY - MAGNUS_TOP * spinY * Math.abs(vy);
+        // Solve z(T) = BALL_R: fromZ + vz*T + 0.5*effAz*T^2 = BALL_R
+        let vz = (BALL_R - fromZ - 0.5 * effAz * T * T) / T;
+
+        // Ensure it clears the net at y = 0 (with slight margin) WITHOUT overshooting targetY!
+        const tNet = (0 - fromY) / vy;
+        if (tNet > 0 && tNet < T) {
+          const zAtNet = fromZ + vz * tNet + 0.5 * effAz * tNet * tNet;
+          const minClearZ = NET_H + 0.045;
+          if (zAtNet < minClearZ) {
+            vz += (minClearZ - zAtNet) / tNet;
+            // Recompute exact landing time T so the ball STILL lands right at targetY instead of sailing long!
+            const a = 0.5 * effAz;
+            const bCoeff = vz;
+            const c = fromZ - BALL_R;
+            const disc = bCoeff * bCoeff - 4 * a * c;
+            if (disc > 0 && a < 0) {
+              const tLand = (-bCoeff - Math.sqrt(disc)) / (2 * a);
+              if (tLand > tNet + 0.04 && tLand < 1.8) {
+                T = tLand;
+                vy = (targetY - fromY) / T;
+              }
+            }
+          }
+        }
+
+        // Mild air drag compensation (~2.5%) so shots land accurately where aimed
+        const dragComp = 1 + 0.04 * T;
+        vy *= dragComp;
+
+        const effAx = MAGNUS_SIDE * spinX * Math.abs(vy);
+        const vx = ((targetX - fromX - 0.5 * effAx * T * T) / T) * dragComp;
+        return { vx, vy, vz };
+      }
+
+      function handlePlayerHit() {
+        const b = state.ball;
+        const p = state.player;
+        if (p.hitCooldown > 0 || b.lastHitter === 'player') return;
+
+        // Table tennis rule: must let the ball bounce once on player's side first
+        // (prevents accidentally volleying an opponent's out-of-bounds ball!)
+        if (b.bouncesOnPlayer < 1) return;
+
+        const dx = b.x - p.x;
+        const dy = b.y - p.y;
+        const worldDist = Math.hypot(dx, dy);
+
+        // Also check 2.5D visual screen-space overlap so high-bouncing balls feel 100% responsive under mouse/finger!
+        const bp = project(b.x, b.y, Math.max(0, b.z));
+        const pp = project(p.x, p.y, 0.09);
+        const screenDist = Math.hypot(bp.x - pp.x, bp.y - pp.y);
+        const rk = RACKETS[state.racket];
+        const screenHitRadius = Math.max(46, 0.21 * view.scaleX * pp.s) * rk.hitAreaMult;
+        const worldHitRadius = 0.33 * rk.hitAreaMult;
+
+        // Generous sweet-spot paddle hit area (scaled by selected racket!)
+        if (b.vy > 0 && b.z < 0.92 && (worldDist < worldHitRadius || (screenDist < screenHitRadius && b.y > 0.08))) {
+          const mode = getActivePlayerSpinInput();
+
+          // Base spin from natural paddle friction (horizontal swipe -> sidespin, forward push -> topspin)
+          let spinX = Math.max(-3800, Math.min(3800, p.vx * 920));
+          let spinY = Math.max(-2200, Math.min(2600, -p.vy * 680 + 350));
+
+          // Incoming spin transfer (吃旋转效应! Hitting against heavy opponent spin transfers some of it)
+          const incomingSideInfluence = b.spinX * 0.14;
+          const incomingTopInfluence = -b.spinY * 0.10;
+
+          let flightTime = 0.43;
+          let targetY = -HALF_L + 0.36 + Math.random() * 0.22;
+
+          if (mode === 'topspin') {
+            spinY = Math.min(4400, 2750 + Math.abs(p.vy) * 440);
+            flightTime = 0.36; // fast aggressive loop
+            targetY = -HALF_L + 0.30 + Math.random() * 0.20;
+          } else if (mode === 'backspin') {
+            spinY = -Math.min(4200, 2550 + Math.abs(p.vx) * 260);
+            flightTime = 0.56; // crisp chop
+            targetY = -HALF_L + 0.48 + Math.random() * 0.26;
+          } else if (mode === 'sideL') {
+            spinX = -3000;
+            spinY = 950;
+            flightTime = 0.42;
+          } else if (mode === 'sideR') {
+            spinX = 3000;
+            spinY = 950;
+            flightTime = 0.42;
+          } else {
+            // Auto mode: forward speed speeds up shot
+            const forwardBoost = Math.max(0, Math.min(0.11, -p.vy * 0.045));
+            flightTime = 0.43 - forwardBoost;
+          }
+
+          // Aim direction based on contact offset + paddle lateral movement (with safe on-table margin!)
+          let aimX = dx * 1.8 + p.vx * 0.18 + incomingSideInfluence * 0.00012;
+          const targetX = Math.max(-HALF_W + 0.18, Math.min(HALF_W - 0.18, aimX));
+          // Keep depth reliably inside opponent's table even against heavy spin
+          targetY = Math.max(-HALF_L + 0.24, Math.min(-0.28, targetY + incomingTopInfluence * 0.00010));
+
+          // Scale flightTime proportionally when AI steps close to the net for a short/net-cord ball
+        // Apply selected racket bonuses (spin multiplier & speed multiplier)
+        spinX = Math.max(-5200, Math.min(5200, spinX * rk.spinMult));
+        spinY = Math.max(-5200, Math.min(5200, spinY * rk.spinMult));
+        flightTime *= rk.flightTimeMult;
+
+        const distRatio = Math.max(0.58, Math.min(1.12, Math.abs(targetY - b.y) / 2.25));
+        flightTime = Math.max(0.24, flightTime * distRatio);
+        const shot = computeBallisticShot(b.x, b.y, Math.max(0.06, b.z), targetX, targetY, flightTime, spinX, spinY);
+          b.vx = shot.vx;
+          b.vy = shot.vy;
+          b.vz = shot.vz;
+          b.spinX = spinX;
+          b.spinY = spinY;
+          b.lastHitter = 'player';
+          b.bouncesOnAI = 0;
+          b.bouncesOnPlayer = 0;
+          b.isServeShot = false;
+
+          p.swingAnim = 1.0;
+          p.hitCooldown = 0.20;
+          state.rallyCount++;
+          if (state.rallyCount > state.maxRally) state.maxRally = state.rallyCount;
+          trackSpinPeak();
+
+          const powerNorm = Math.min(1, Math.hypot(b.vx, b.vy) / 6.5);
+          const pCol = classifySpin(spinX, spinY).color;
+          sfx.playPaddleHit(powerNorm, Math.hypot(spinX, spinY));
+          spawnHitParticles(b.x, b.y, b.z, pCol);
+          if (state.gameMode === 'p2p' && state.p2pRole === 'host') sendP2P({ t: 'ev', k: 'hit', x: b.x, y: b.y, z: b.z, v: powerNorm, sp: Math.hypot(spinX, spinY), c: pCol });
+          planAIReturn();
+          updateHUD();
+        }
+      }
+
+      // Predict where ball will bounce on AI's half and compute probabilistic catch/miss
+      // Full 100% table width coverage; miss chance rises smoothly toward sideline (70% miss at edge)
+      // and increases with ball speed; center catch probability ~85% on medium difficulty.
+      function planAIReturn(isNetCord = false) {
+        const prof = AI_PROFILES[state.difficulty];
+        const b = state.ball;
+        state.ai.reactTimer = isNetCord ? prof.reactionDelay * 0.55 : prof.reactionDelay;
+
+        // Estimate landing x without error first to measure how wide the ball is (0=center, 1=sideline)
+        state.ai.plannedErrorX = 0;
+        const pred = predictAIIntercept();
+        const edgeRatio = Math.min(1, Math.abs(pred.x) / HALF_W);
+
+        // Drastically reduced drop/miss rate across ALL tiers for intense, reliable rallies!
+        // Medium baseline: ~98.5% center -> ~82% extreme sideline
+        let baseCatchProb = 0.985 - 0.165 * Math.pow(edgeRatio, 1.85);
+
+        // Adjust baseline for Easy / Hard tiers
+        if (state.difficulty === 'easy') baseCatchProb -= 0.07;       // ~91.5% center -> ~75% edge
+        else if (state.difficulty === 'hard') baseCatchProb += 0.075; // ~99.5% center -> ~90% edge
+
+        // Mild speed penalty only on very fast power shots
+        const ballSpd = Math.hypot(b.vx, b.vy);
+        const spdFactor = state.difficulty === 'hard' ? 0.010 : (state.difficulty === 'medium' ? 0.024 : 0.035);
+        const speedPenalty = Math.max(0, Math.min(0.08, (ballSpd - 6.0) * spdFactor));
+        const netCordPenalty = isNetCord ? 0.035 : 0;
+
+        const finalCatchProb = Math.max(0.62, Math.min(0.995, baseCatchProb - speedPenalty - netCordPenalty));
+        state.ai.willMissThisShot = Math.random() > finalCatchProb;
+        if (!state.ai.willMissThisShot) {
+          // Instant reaction & guaranteed reach when catch roll succeeds
+          state.ai.reactTimer = Math.min(state.ai.reactTimer, 0.018);
+        }
+
+        if (state.ai.willMissThisShot) {
+          // Natural-looking near-miss offset (chases toward the ball but comes up slightly short/wide)
+          const missDir = pred.x >= 0 ? -1 : 1;
+          state.ai.plannedErrorX = missDir * (0.28 + Math.random() * 0.14);
+        } else {
+          state.ai.plannedErrorX = (Math.random() - 0.5) * 2 * prof.predictErrorX * 0.55;
+        }
+      }
+
+      function predictAIIntercept() {
+        const b = state.ball;
+        const prof = AI_PROFILES[state.difficulty];
+        const spinFactor = state.ai.willMissThisShot ? prof.spinReadFactor : Math.max(0.90, prof.spinReadFactor);
+
+        let sx = b.x, sy = b.y, sz = b.z;
+        let svx = b.vx, svy = b.vy, svz = b.vz;
+        let sSpinX = b.spinX * spinFactor;
+        let sSpinY = b.spinY * spinFactor;
+        let bouncedAI = b.bouncesOnAI;
+
+        const step = 0.02;
+        let bestX = b.x;
+        let bestY = -HALF_L - 0.06;
+        let foundIntercept = false;
+
+        for (let i = 0; i < 75; i++) {
+          const speedY = Math.abs(svy);
+          svx += MAGNUS_SIDE * sSpinX * speedY * step;
+          svz += (GRAVITY - MAGNUS_TOP * sSpinY * speedY) * step;
+          const drag = 1 - 0.08 * step;
+          svx *= drag;
+          svy *= drag;
+          sx += svx * step;
+          sy += svy * step;
+          sz += svz * step;
+          sSpinX *= Math.pow(SPIN_AIR_DECAY, step * 60);
+          sSpinY *= Math.pow(SPIN_AIR_DECAY, step * 60);
+
+          // Simulate table bounce
+          if (sz <= BALL_R && svz < 0 && Math.abs(sx) <= HALF_W + 0.04 && Math.abs(sy) <= HALF_L + 0.04) {
+            sz = BALL_R;
+            const restitution = 0.82 - Math.max(-0.08, Math.min(0.08, sSpinY * 0.00002));
+            svz = Math.max(1.2, Math.abs(svz) * restitution);
+            const dirY = Math.sign(svy) || -1;
+            svy += dirY * (sSpinY * BOUNCE_TOP_KICK);
+            if (Math.sign(svy) !== dirY) svy = dirY * 0.55;
+            svx += sSpinX * BOUNCE_SIDE_KICK;
+            sSpinX *= SPIN_BOUNCE_DECAY;
+            sSpinY *= SPIN_BOUNCE_DECAY;
+
+            if (sy < 0) {
+              bouncedAI++;
+              if (bouncedAI === 1) {
+                // Record bounce point as fallback in case ball is extremely short
+                bestX = sx;
+                bestY = sy - 0.08;
+                foundIntercept = true;
+              } else if (bouncedAI >= 2) {
+                // Must intercept BEFORE second bounce!
+                break;
+              }
+            }
+          }
+
+          // After first bounce on AI's side, pick the sweet spot (rising peak or comfortable strike zone)
+          if (bouncedAI >= 1 && sy < -0.14) {
+            bestX = sx;
+            bestY = sy;
+            foundIntercept = true;
+            // Stop at apex (svz <= 0.15) for short balls, or once it reaches baseline for deep balls
+            if (svz <= 0.15 || sy <= -HALF_L - 0.06) {
+              break;
+            }
+          }
+
+          if (sy < -HALF_L - 0.55 || sz < -0.3) break;
+        }
+
+        if (!foundIntercept) {
+          // Ball might be going long or high; track where it crosses AI baseline
+          bestX = sx;
+          bestY = Math.max(-HALF_L - 0.16, Math.min(-0.22, sy));
+        }
+
+        // Clamp cleanly inside AI playable reach (can step all the way up to 18cm behind the net!)
+        return {
+          x: Math.max(-HALF_W - 0.42, Math.min(HALF_W + 0.42, bestX + state.ai.plannedErrorX)),
+          y: Math.max(-HALF_L - 0.22, Math.min(-0.18, bestY))
+        };
+      }
+
+      function updateAI(dt) {
+        const ai = state.ai;
+        const b = state.ball;
+        const prof = AI_PROFILES[state.difficulty];
+
+        if (ai.hitCooldown > 0) ai.hitCooldown -= dt;
+        if (ai.swingAnim > 0) ai.swingAnim = Math.max(0, ai.swingAnim - dt * 5.5);
+        if (ai.shoutTimer > 0) ai.shoutTimer = Math.max(0, ai.shoutTimer - dt);
+        if (ai.shoutCooldown > 0) ai.shoutCooldown = Math.max(0, ai.shoutCooldown - dt);
+
+        if (state.phase === 'serve' && state.server === 'ai') {
+          ai.x += (ai.targetX - ai.x) * Math.min(1, dt * 6);
+          ai.y += (ai.targetY - ai.y) * Math.min(1, dt * 6);
+          b.x = ai.x;
+          b.y = -HALF_L + 0.08;
+          b.z = 0.22 + Math.sin(performance.now() * 0.008) * 0.04;
+          state.aiServeTimer -= dt;
+          if (state.aiServeTimer <= 0) {
+            executeAIServe();
+          }
+          return;
+        }
+
+        if (state.phase !== 'rally') {
+          ai.targetX = 0;
+          ai.targetY = -HALF_L - 0.10;
+        } else if (b.vy < 0 && b.lastHitter === 'player') {
+          if (ai.reactTimer > 0) {
+            ai.reactTimer -= dt;
+          } else if (b.bouncesOnAI >= 1) {
+            // Ball already bounced on AI's side: track directly if catching, or keep slight miss offset if whiffing
+            const leadT = 0.045;
+            const errScale = ai.willMissThisShot ? 1.0 : 0.2;
+            ai.targetX = Math.max(-HALF_W - 0.48, Math.min(HALF_W + 0.48, b.x + b.vx * leadT + ai.plannedErrorX * errScale));
+            ai.targetY = Math.max(-HALF_L - 0.26, Math.min(-0.16, b.y + b.vy * leadT));
+          } else {
+            // Predict full trajectory (including short bounce & net-cord drop)
+            const pt = predictAIIntercept();
+            ai.targetX = pt.x;
+            ai.targetY = pt.y;
+          }
+        } else {
+          // Ball going to player: recover toward center-back ready stance
+          ai.targetX = b.x * 0.32;
+          ai.targetY = -HALF_L - 0.06;
+        }
+
+        // Move AI paddle smoothly with max speed limit (sprint boost when charging forward for short/net balls)
+        const prevX = ai.x, prevY = ai.y;
+        const dx = ai.targetX - ai.x;
+        const dy = ai.targetY - ai.y;
+        const dist = Math.hypot(dx, dy);
+        const chargingShort = (state.phase === 'rally' && b.vy < 0 && ai.targetY > -0.95);
+        // 100% table coverage: if AI rolled a successful catch, give enough sprint speed to cover even the far sideline;
+        // if AI rolled a miss, chase slightly slower/short for a realistic diving miss!
+        let effSpeed = chargingShort ? prof.maxSpeed * 1.32 : prof.maxSpeed;
+        if (state.phase === 'rally' && b.vy < 0 && b.lastHitter === 'player') {
+          if (!ai.willMissThisShot) {
+            effSpeed = Math.max(effSpeed * 2.1, 10.8);
+          } else {
+            effSpeed *= 0.75;
+          }
+        }
+        const maxStep = effSpeed * dt;
+        if (dist > maxStep) {
+          ai.x += (dx / dist) * maxStep;
+          ai.y += (dy / dist) * maxStep;
+        } else {
+          ai.x = ai.targetX;
+          ai.y = ai.targetY;
+        }
+        ai.vx = (ai.x - prevX) / Math.max(0.001, dt);
+        ai.vy = (ai.y - prevY) / Math.max(0.001, dt);
+        const aiMoveSpd = Math.hypot(ai.vx, ai.vy);
+        if (aiMoveSpd > 0.12) {
+          ai.walkPhase += dt * Math.min(18, 6 + aiMoveSpd * 3.2);
+        }
+      }
+
+      function checkAIHit() {
+        const ai = state.ai;
+        const b = state.ball;
+        // AI Hit detection inside physics sub-steps so fast shots never tunnel past Qian Jun!
+        if (state.phase === 'rally' && ai.hitCooldown <= 0 && !ai.willMissThisShot && b.lastHitter === 'player' && b.vy < 0 && b.bouncesOnAI >= 1) {
+          const hitDist = Math.hypot(b.x - ai.x, b.y - ai.y);
+          if (hitDist < 0.44 && b.z < 0.94) {
+            executeAIReturn();
+          }
+        }
+      }
+
+      function executeAIReturn() {
+        const prof = AI_PROFILES[state.difficulty];
+        const b = state.ball;
+        const ai = state.ai;
+
+        // Check if AI gets fooled by extreme spin (realistic unforced error on lower tiers)
+        const incomingSpin = Math.hypot(b.spinX, b.spinY);
+        let intentionalErrorX = 0;
+        let intentionalErrorY = 0;
+        if (state.difficulty === 'easy' && incomingSpin > prof.missSpinThreshold && Math.random() < 0.14) {
+          // Over-hit long or wide due to misreading heavy spin
+          intentionalErrorX = (b.spinX > 0 ? 1 : -1) * 0.24;
+          intentionalErrorY = b.spinY > 0 ? 0.32 : -0.25;
+        }
+
+        // Choose AI shot type
+        const r = Math.random();
+        let spinX = 0;
+        let spinY = 400;
+        let flightTime = 0.62 / prof.returnSpeedScale;
+        let targetY = HALF_L - 0.38 + (Math.random() - 0.5) * 0.24;
+
+        if (r < prof.attackChance) {
+          // Topspin loop attack
+          spinY = 1800 + Math.random() * 1900 * prof.returnSpeedScale;
+          flightTime = 0.51 / prof.returnSpeedScale;
+          targetY = HALF_L - 0.26 + Math.random() * 0.16;
+        } else if (r < prof.attackChance + prof.chopChance) {
+          // Backspin chop
+          spinY = -(1700 + Math.random() * 1700);
+          flightTime = 0.74 / prof.returnSpeedScale;
+          targetY = HALF_L - 0.55 + Math.random() * 0.25;
+        }
+
+        if (Math.random() < prof.sideSpinChance) {
+          spinX = (Math.random() < 0.5 ? -1 : 1) * (1400 + Math.random() * 1900);
+        }
+
+        // Aim away from player on higher difficulties (Hard aggressively hunts open corners!)
+        let targetX;
+        if (state.difficulty === 'hard' && Math.random() < 0.88) {
+          const openSide = state.player.x > 0 ? -1 : 1;
+          targetX = openSide * (HALF_W * (0.58 + Math.random() * 0.30));
+          spinY = spinY > 0 ? Math.min(4300, spinY * 1.18) : spinY;
+          spinX = spinX !== 0 ? Math.max(-3600, Math.min(3600, spinX * 1.18)) : spinX;
+        } else if (state.difficulty === 'medium' && Math.random() < 0.35) {
+          const openSide = state.player.x > 0 ? -1 : 1;
+          targetX = openSide * (HALF_W * (0.35 + Math.random() * 0.30));
+        } else {
+          targetX = (Math.random() - 0.5) * TABLE_W * prof.aimSpread;
+        }
+        targetX += intentionalErrorX;
+        targetY += intentionalErrorY;
+
+        const shot = computeBallisticShot(b.x, b.y, Math.max(0.06, b.z), targetX, targetY, flightTime, spinX, spinY);
+        b.vx = shot.vx;
+        b.vy = shot.vy;
+        b.vz = shot.vz;
+        b.spinX = spinX;
+        b.spinY = spinY;
+        b.lastHitter = 'ai';
+        b.bouncesOnPlayer = 0;
+        b.bouncesOnAI = 0;
+        b.isServeShot = false;
+
+        ai.swingAnim = 1.0;
+        ai.hitCooldown = 0.22;
+        state.rallyCount++;
+        if (state.rallyCount > state.maxRally) state.maxRally = state.rallyCount;
+        trackSpinPeak();
+
+        const powerNorm = Math.min(1, Math.hypot(b.vx, b.vy) / 6.5);
+        sfx.playPaddleHit(powerNorm, Math.hypot(spinX, spinY));
+        spawnHitParticles(b.x, b.y, b.z, classifySpin(spinX, spinY).color);
+
+        // Random Qian Jun rally trash-talk / battle cries
+        if (Math.random() < 0.42) {
+          let line;
+          if (Math.abs(spinX) > 1500 && Math.random() < 0.55) {
+            line = '霸王拧';
+          } else if (spinY > 2000 && Math.random() < 0.55) {
+            line = '爆扣';
+          } else {
+            line = QIANJUN_RALLY_LINES[Math.floor(Math.random() * QIANJUN_RALLY_LINES.length)];
+          }
+          triggerQianJunShout(line, 1.55, false);
+        }
+        updateHUD();
+      }
+
+      // ========================
+      // 7. PHYSICS STEP & RULES
+      // ========================
+      function triggerLetServe(reason = '发球擦网，不计分重发') {
+        if (state.phase !== 'rally') return;
+        state.phase = 'point_over';
+        state.pointTimer = 1.15;
+        sfx.playNet();
+        showNetToast(`擦网重发 · ${reason}`, 1150);
+        updateHUD();
+      }
+
+      function awardPoint(winner, reason) {
+        if (state.phase !== 'rally') return;
+        state.phase = 'point_over';
+        state.pointTimer = 1.25;
+
+        if (winner === 'player') {
+          state.scorePlayer++;
+          sfx.playScore(true);
+          showCallout('你得分！', reason, 1150);
+          const loseLines = ['失误了！', '狗运！', '妈的！'];
+          triggerQianJunShout(loseLines[Math.floor(Math.random() * loseLines.length)], 1.85, true);
+        } else {
+          state.scoreAI++;
+          sfx.playScore(false);
+          showCallout('钱军得分', reason, 1150);
+          if (Math.random() < 0.55) {
+            const winLines = ['菜', '哦吼', '好无趣在看', '帮我录个视频'];
+            triggerQianJunShout(winLines[Math.floor(Math.random() * winLines.length)], 1.6, false);
+          }
+        }
+
+        // Check if current set is won (11 points, win by 2)
+        const pS = state.scorePlayer;
+        const aS = state.scoreAI;
+        if ((pS >= 11 || aS >= 11) && Math.abs(pS - aS) >= 2) {
+          const setWinner = pS > aS ? 'player' : 'ai';
+          if (setWinner === 'player') state.setsPlayer++;
+          else state.setsAI++;
+
+          const setsNeeded = state.matchFormat === 3 ? 2 : 1;
+          if (state.setsPlayer >= setsNeeded || state.setsAI >= setsNeeded) {
+            // Match over!
+            state.phase = 'match_over';
+            sfx.playVictory(setWinner === 'player');
+            matchOverTimeout = setTimeout(() => showMatchOverModal(setWinner === 'player'), 900);
+          } else {
+            // Next set in BO3
+            state.pointTimer = 1.8;
+            showCallout(
+              setWinner === 'player' ? '拿下本局！' : '钱军拿下本局',
+              `大比分 ${state.setsPlayer} : ${state.setsAI}，准备下一局`,
+              1700
+            );
+            state.scorePlayer = 0;
+            state.scoreAI = 0;
+            state.firstServerOfSet = state.firstServerOfSet === 'player' ? 'ai' : 'player';
+          }
+        }
+        updateHUD();
+      }
+
+      function showMatchOverModal(playerWon) {
+        els.modalTitle.textContent = playerWon ? '恭喜击败钱军！🏆' : '惜败钱军，再来一局！';
+        els.modalSubtitle.textContent = playerWon
+          ? `你成功击败了钱军（${AI_PROFILES[state.difficulty].name}）`
+          : `钱军（${AI_PROFILES[state.difficulty].name}）赢得了本场比赛`;
+        els.modalStats.classList.remove('hidden');
+        els.modalGuide.classList.add('hidden');
+        els.modalDiffSection.classList.remove('hidden');
+        els.btnModalResume.classList.add('hidden');
+        els.btnModalPrimary.textContent = '再来一局';
+
+        if (state.matchFormat === 3) {
+          els.statScore.textContent = `你 ${state.setsPlayer} : ${state.setsAI} 钱军`;
+        } else {
+          els.statScore.textContent = `你 ${state.scorePlayer} : ${state.scoreAI} 钱军`;
+        }
+        els.statRally.textContent = `${state.maxRally} 拍`;
+        els.statRpm.textContent = `${state.maxSpinRpm}`;
+
+        els.modal.classList.remove('hidden');
+      }
+
+      function spawnRipple(x, y, color) {
+        state.ripples.push({ x, y, r: 0.02, alpha: 0.9, color });
+      }
+
+      function spawnHitParticles(x, y, z, color) {
+        for (let i = 0; i < 8; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 0.4 + Math.random() * 1.1;
+          state.particles.push({
+            x, y, z,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            vz: 0.5 + Math.random() * 1.0,
+            life: 0.35,
+            maxLife: 0.35,
+            color
+          });
+        }
+      }
+
+      function stepBallPhysics(dt) {
+        const b = state.ball;
+        const prevY = b.y;
+        const prevZ = b.z;
+
+        // Magnus forces
+        const speedY = Math.abs(b.vy);
+        const ax = MAGNUS_SIDE * b.spinX * speedY;
+        const az = GRAVITY - MAGNUS_TOP * b.spinY * speedY;
+
+        b.vx += ax * dt;
+        b.vz += az * dt;
+
+        // Mild air drag
+        const drag = 1 - 0.08 * dt;
+        b.vx *= drag;
+        b.vy *= drag;
+
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+        b.z += b.vz * dt;
+
+        // Spin decay in air & visual rotation phase
+        b.spinX *= Math.pow(SPIN_AIR_DECAY, dt * 60);
+        b.spinY *= Math.pow(SPIN_AIR_DECAY, dt * 60);
+        b.spinPhase += (Math.hypot(b.spinX, b.spinY) * 0.008 + 5) * dt;
+
+        // Record trail
+        const spinColor = classifySpin(b.spinX, b.spinY).trail;
+        b.trail.push({ x: b.x, y: b.y, z: b.z, color: spinColor });
+        if (b.trail.length > 22) b.trail.shift();
+
+        // 1. Net crossing check (y = 0)
+        if ((prevY > 0 && b.y <= 0) || (prevY < 0 && b.y >= 0)) {
+          const t = Math.abs(prevY) / Math.max(0.0001, Math.abs(b.y - prevY));
+          const zAtNet = prevZ + (b.z - prevZ) * t;
+          const xAtNet = b.x;
+          if (Math.abs(xAtNet) <= HALF_W + 0.14) {
+            if (zAtNet < NET_H - 0.015) {
+              // Caught in the net
+              sfx.playNet();
+              b.vy *= -0.25;
+              b.vx *= 0.3;
+              b.vz = 0.4;
+              const winner = b.lastHitter === 'player' ? 'ai' : 'player';
+              awardPoint(winner, b.lastHitter === 'player' ? '你的回球下网' : '钱军回球下网');
+              return;
+            } else if (zAtNet < NET_H + 0.026) {
+              // Net cord clip (擦网!)
+              if (b.lastHitter === 'player') {
+                triggerQianJunShout('擦网狗！', 2.0, true);
+              }
+              if (b.isServeShot) {
+                // Official table tennis rule: serve clipping the net is a LET (擦网重发, no score change!)
+                b.vy *= 0.45;
+                b.vz = 0.5;
+                triggerLetServe(b.lastHitter === 'player' ? '你的发球擦网，重新发球' : '钱军发球擦网，重新发球');
+                return;
+              }
+              // During normal rally, net cord stays in play
+              sfx.playNet();
+              b.vy *= 0.74;
+              b.vz = Math.max(0.65, b.vz + 0.45);
+              b.spinY *= 0.5;
+              if (b.vy < 0 && b.lastHitter === 'player') {
+                planAIReturn(true);
+              }
+              showNetToast('擦网！回合继续', 850);
+            }
+          }
+        }
+
+        // 2. Table bounce check (z <= BALL_R)
+        if (b.z <= BALL_R && b.vz < 0) {
+          const onTableX = Math.abs(b.x) <= HALF_W + 0.035;
+          const onTableY = Math.abs(b.y) <= HALF_L + 0.035;
+
+          if (onTableX && onTableY) {
+            b.z = BALL_R;
+            const impactSpeed = Math.abs(b.vz);
+            // Bounce restitution: topspin jumps slightly lower/faster, backspin pops slightly higher/slower
+            const restitution = 0.82 - Math.max(-0.08, Math.min(0.08, b.spinY * 0.00002));
+            b.vz = Math.max(1.2, impactSpeed * restitution);
+
+            // Spin kick on table surface!
+            // Topspin accelerates forward in direction of travel; backspin brakes!
+            const dirY = Math.sign(b.vy) || (b.lastHitter === 'player' ? -1 : 1);
+            b.vy += dirY * (b.spinY * BOUNCE_TOP_KICK);
+            // Prevent backspin from reversing ball completely backwards on table unless extreme
+            if (Math.sign(b.vy) !== dirY) b.vy = dirY * 0.55;
+
+            // Sidespin kicks laterally on bounce!
+            b.vx += b.spinX * BOUNCE_SIDE_KICK;
+
+            // Spin decays slightly after surface friction
+            b.spinX *= SPIN_BOUNCE_DECAY;
+            b.spinY *= SPIN_BOUNCE_DECAY;
+
+            const bCol = classifySpin(b.spinX, b.spinY).color;
+            sfx.playBounce(Math.min(1, impactSpeed / 4.2));
+            spawnRipple(b.x, b.y, bCol);
+            if (state.gameMode === 'p2p' && state.p2pRole === 'host') sendP2P({ t: 'ev', k: 'bounce', x: b.x, y: b.y, v: Math.min(1, impactSpeed / 4.2), c: bCol });
+
+            // Scoring / bounce rules
+            if (b.y > 0) {
+              // Bounced on Player's side
+              if (b.isServeShot && b.lastHitter === 'player' && !b.serveOwnBounce) {
+                b.serveOwnBounce = true;
+              } else {
+                b.bouncesOnPlayer++;
+                if (b.lastHitter === 'player') {
+                  awardPoint('ai', '未能过网，落在本方台面');
+                  return;
+                }
+                if (b.bouncesOnPlayer >= 2) {
+                  awardPoint('ai', '本方二次弹跳未接住');
+                  return;
+                }
+              }
+            } else {
+              // Bounced on AI's side
+              if (b.isServeShot && b.lastHitter === 'ai' && !b.serveOwnBounce) {
+                b.serveOwnBounce = true;
+              } else {
+                b.bouncesOnAI++;
+                if (b.lastHitter === 'ai') {
+                  awardPoint('player', '钱军发球/回球未过网');
+                  return;
+                }
+                if (b.bouncesOnAI >= 2) {
+                  awardPoint('player', '钱军未能接住，好球！');
+                  return;
+                }
+              }
+            }
+          } else if (b.z <= -0.35) {
+            // Ball dropped below table floor out of bounds
+            resolveOutOfBounds();
+            return;
+          }
+        }
+
+        // 3. Far out-of-bounds check
+        if (Math.abs(b.x) > HALF_W + 1.15 || Math.abs(b.y) > HALF_L + 1.15 || b.z < -0.45) {
+          resolveOutOfBounds();
+        }
+      }
+
+      function resolveOutOfBounds() {
+        const b = state.ball;
+        if (b.lastHitter === 'player') {
+          if (b.bouncesOnAI >= 1) {
+            awardPoint('player', '钱军漏接出界，漂亮得分！');
+          } else {
+            awardPoint('ai', '你的回球直接出界');
+          }
+        } else {
+          if (b.bouncesOnPlayer >= 1) {
+            awardPoint('ai', '你未能接到该球');
+          } else {
+            awardPoint('player', '钱军回球出界！');
+          }
+        }
+      }
+
+      // ========================
+      // 8. UPDATE LOOP
+      // ========================
+      function updatePlayer(dt) {
+        const p = state.player;
+        if (p.hitCooldown > 0) p.hitCooldown -= dt;
+        if (p.swingAnim > 0) p.swingAnim = Math.max(0, p.swingAnim - dt * 5.5);
+
+        // Keyboard movement
+        const kSpeed = 3.2;
+        let kx = 0, ky = 0;
+        if (input.keys['KeyA'] || input.keys['ArrowLeft']) kx -= 1;
+        if (input.keys['KeyD'] || input.keys['ArrowRight']) kx += 1;
+        if (input.keys['KeyW'] || input.keys['ArrowUp']) ky -= 1;
+        if (input.keys['KeyS'] || input.keys['ArrowDown']) ky += 1;
+        if (kx !== 0 || ky !== 0) {
+          p.targetX = Math.max(-HALF_W - 0.42, Math.min(HALF_W + 0.42, p.targetX + kx * kSpeed * dt));
+          p.targetY = Math.max(0.28, Math.min(HALF_L + 0.48, p.targetY + ky * kSpeed * dt));
+        }
+
+        const prevX = p.x, prevY = p.y;
+        if (input.lastPointerType === 'mouse' && kx === 0 && ky === 0) {
+          // 1:1 zero-lag cursor tracking on desktop!
+          p.x = p.targetX;
+          p.y = p.targetY;
+        } else {
+          const smooth = Math.min(1, dt * 38);
+          p.x += (p.targetX - p.x) * smooth;
+          p.y += (p.targetY - p.y) * smooth;
+        }
+        const instVx = (p.x - prevX) / Math.max(0.001, dt);
+        const instVy = (p.y - prevY) / Math.max(0.001, dt);
+        p.vx = p.vx * 0.45 + instVx * 0.55;
+        p.vy = p.vy * 0.45 + instVy * 0.55;
+
+        if (state.phase === 'serve' && state.server === 'player') {
+          state.ball.x = Math.max(-HALF_W + 0.12, Math.min(HALF_W - 0.12, p.x));
+          state.ball.y = HALF_L - 0.08;
+          state.ball.z = 0.22 + Math.sin(performance.now() * 0.007) * 0.04;
+        }
+      }
+
+      function updateFX(dt) {
+        for (let i = state.ripples.length - 1; i >= 0; i--) {
+          const rp = state.ripples[i];
+          rp.r += dt * 0.42;
+          rp.alpha -= dt * 1.9;
+          if (rp.alpha <= 0) state.ripples.splice(i, 1);
+        }
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const pt = state.particles[i];
+          pt.x += pt.vx * dt;
+          pt.y += pt.vy * dt;
+          pt.z += pt.vz * dt;
+          pt.vz += GRAVITY * 0.5 * dt;
+          pt.life -= dt;
+          if (pt.life <= 0) state.particles.splice(i, 1);
+        }
+      }
+
+      function update(dt) {
+        if (state.phase === 'paused' || state.phase === 'menu' || state.phase === 'match_over') {
+          updateFX(dt);
+          return;
+        }
+
+        updatePlayer(dt);
+        updateFX(dt);
+
+        const nowMs = performance.now();
+
+        // Guest in P2P mode: send local paddle + spin state to Host; Host drives physics!
+        if (state.gameMode === 'p2p' && state.p2pRole === 'guest') {
+          if (state.p2pConnected && nowMs - p2p.lastSendTime > 18) {
+            p2p.lastSendTime = nowMs;
+            sendP2P({
+              t: 'in',
+              x: +state.player.x.toFixed(3),
+              y: +state.player.y.toFixed(3),
+              vx: +state.player.vx.toFixed(2),
+              vy: +state.player.vy.toFixed(2),
+              m: getActivePlayerSpinInput(),
+              r: state.racket,
+              sv: false
+            });
+          }
+          if (state.p2pConnected && nowMs - p2p.lastPingSent > 1500) {
+            p2p.lastPingSent = nowMs;
+            sendP2P({ t: 'ping', ts: nowMs });
+          }
+          return;
+        }
+
+        // In P2P Host mode, smooth remote Guest paddle smoothly instead of running AI brain
+        if (state.gameMode === 'p2p' && state.p2pRole === 'host') {
+          const ai = state.ai;
+          if (ai.hitCooldown > 0) ai.hitCooldown -= dt;
+          if (ai.swingAnim > 0) ai.swingAnim = Math.max(0, ai.swingAnim - dt * 5.5);
+          ai.x += (ai.targetX - ai.x) * Math.min(1, dt * 32);
+          ai.y += (ai.targetY - ai.y) * Math.min(1, dt * 32);
+          if (state.phase === 'serve' && state.server === 'ai') {
+            state.ball.x = Math.max(-HALF_W + 0.12, Math.min(HALF_W - 0.12, ai.x));
+            state.ball.y = -HALF_L + 0.08;
+            state.ball.z = 0.22 + Math.sin(nowMs * 0.007) * 0.04;
+          }
+        } else {
+          updateAI(dt);
+        }
+
+        if (state.phase === 'rally') {
+          // Sub-step physics for crisp net & paddle collision
+          const subSteps = 4;
+          const subDt = dt / subSteps;
+          for (let i = 0; i < subSteps; i++) {
+            if (state.phase !== 'rally') break;
+            stepBallPhysics(subDt);
+            handlePlayerHit();
+            if (state.gameMode === 'p2p' && state.p2pRole === 'host') {
+              handleGuestHitOnHost();
+            } else {
+              checkAIHit();
+            }
+          }
+          updateHUD();
+        } else if (state.phase === 'point_over') {
+          state.pointTimer -= dt;
+          if (state.pointTimer <= 0) {
+            setupServe();
+          }
+        }
+
+        // Host broadcasts authoritative state to Guest at ~45Hz
+        if (state.gameMode === 'p2p' && state.p2pRole === 'host' && state.p2pConnected) {
+          if (nowMs - p2p.lastSendTime > 20) {
+            p2p.lastSendTime = nowMs;
+            const b = state.ball;
+            sendP2P({
+              t: 'st',
+              bx: +b.x.toFixed(3), by: +b.y.toFixed(3), bz: +b.z.toFixed(3),
+              bvx: +b.vx.toFixed(2), bvy: +b.vy.toFixed(2), bvz: +b.vz.toFixed(2),
+              sx: Math.round(b.spinX), sy: Math.round(b.spinY),
+              hx: +state.player.x.toFixed(3), hy: +state.player.y.toFixed(3),
+              hvx: +state.player.vx.toFixed(2), hvy: +state.player.vy.toFixed(2),
+              hs: +state.player.swingAnim.toFixed(2), gs: +state.ai.swingAnim.toFixed(2),
+              ph: state.phase, sp: state.scorePlayer, sa: state.scoreAI,
+              stp: state.setsPlayer, sta: state.setsAI,
+              srv: state.server, rc: state.rallyCount, lh: b.lastHitter,
+              hr: state.racket
+            });
+          }
+          if (nowMs - p2p.lastPingSent > 1500) {
+            p2p.lastPingSent = nowMs;
+            sendP2P({ t: 'ping', ts: nowMs });
+          }
+        }
+      }
+
+      // ========================
+      // 9. RENDERING
+      // ========================
+      function drawTable() {
+        const tl = project(-HALF_W, -HALF_L, 0);
+        const tr = project(HALF_W, -HALF_L, 0);
+        const br = project(HALF_W, HALF_L, 0);
+        const bl = project(-HALF_W, HALF_L, 0);
+
+        // Arena floor spotlight glow
+        const gradGlow = ctx.createRadialGradient(view.cx, view.cy, 20, view.cx, view.cy, Math.max(view.w, view.h) * 0.58);
+        gradGlow.addColorStop(0, 'rgba(30, 64, 125, 0.25)');
+        gradGlow.addColorStop(1, 'rgba(7, 13, 25, 0)');
+        ctx.fillStyle = gradGlow;
+        ctx.fillRect(0, 0, view.w, view.h);
+
+        // Table drop shadow
+        ctx.save();
+        ctx.fillStyle = 'rgba(2, 6, 16, 0.72)';
+        ctx.beginPath();
+        ctx.moveTo(tl.x - 10, tl.y + 18);
+        ctx.lineTo(tr.x + 10, tr.y + 18);
+        ctx.lineTo(br.x + 16, br.y + 28);
+        ctx.lineTo(bl.x - 16, bl.y + 28);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        // Table thickness / front apron
+        const apronH = 14;
+        ctx.fillStyle = '#0a2547';
+        ctx.beginPath();
+        ctx.moveTo(bl.x, bl.y);
+        ctx.lineTo(br.x, br.y);
+        ctx.lineTo(br.x, br.y + apronH);
+        ctx.lineTo(bl.x, bl.y + apronH);
+        ctx.closePath();
+        ctx.fill();
+
+        // Main table playing surface
+        const surfGrad = ctx.createLinearGradient(0, tl.y, 0, bl.y);
+        surfGrad.addColorStop(0, '#0e3766');
+        surfGrad.addColorStop(0.5, '#134b8a');
+        surfGrad.addColorStop(1, '#103f75');
+
+        ctx.fillStyle = surfGrad;
+        ctx.beginPath();
+        ctx.moveTo(tl.x, tl.y);
+        ctx.lineTo(tr.x, tr.y);
+        ctx.lineTo(br.x, br.y);
+        ctx.lineTo(bl.x, bl.y);
+        ctx.closePath();
+        ctx.fill();
+
+        // Crisp white border lines
+        ctx.strokeStyle = 'rgba(248, 250, 252, 0.92)';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        // Center service line
+        const ct = project(0, -HALF_L, 0);
+        const cb = project(0, HALF_L, 0);
+        ctx.strokeStyle = 'rgba(248, 250, 252, 0.42)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(ct.x, ct.y);
+        ctx.lineTo(cb.x, cb.y);
+        ctx.stroke();
+
+        // Bounce ripples on table surface
+        state.ripples.forEach(rp => {
+          const p = project(rp.x, rp.y, 0);
+          ctx.save();
+          ctx.strokeStyle = rp.color;
+          ctx.globalAlpha = Math.max(0, rp.alpha);
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.ellipse(p.x, p.y, rp.r * view.scaleX * p.s, rp.r * view.scaleY * p.s * 0.72, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        });
+      }
+
+      function drawNet() {
+        const overhang = 0.10;
+        const nl0 = project(-HALF_W - overhang, 0, 0);
+        const nr0 = project(HALF_W + overhang, 0, 0);
+        const nl1 = project(-HALF_W - overhang, 0, NET_H);
+        const nr1 = project(HALF_W + overhang, 0, NET_H);
+
+        // Net shadow on table
+        ctx.fillStyle = 'rgba(3, 12, 28, 0.35)';
+        ctx.beginPath();
+        ctx.moveTo(nl0.x, nl0.y);
+        ctx.lineTo(nr0.x, nr0.y);
+        ctx.lineTo(nr0.x, nr0.y + 8);
+        ctx.lineTo(nl0.x, nl0.y + 8);
+        ctx.closePath();
+        ctx.fill();
+
+        // Translucent net mesh body
+        ctx.fillStyle = 'rgba(226, 232, 240, 0.18)';
+        ctx.beginPath();
+        ctx.moveTo(nl0.x, nl0.y);
+        ctx.lineTo(nr0.x, nr0.y);
+        ctx.lineTo(nr1.x, nr1.y);
+        ctx.lineTo(nl1.x, nl1.y);
+        ctx.closePath();
+        ctx.fill();
+
+        // Mesh vertical grid lines
+        ctx.strokeStyle = 'rgba(226, 232, 240, 0.25)';
+        ctx.lineWidth = 1;
+        const cols = 26;
+        for (let i = 1; i < cols; i++) {
+          const t = i / cols;
+          const x0 = nl0.x + (nr0.x - nl0.x) * t;
+          const y0 = nl0.y + (nr0.y - nl0.y) * t;
+          const x1 = nl1.x + (nr1.x - nl1.x) * t;
+          const y1 = nl1.y + (nr1.y - nl1.y) * t;
+          ctx.beginPath();
+          ctx.moveTo(x0, y0);
+          ctx.lineTo(x1, y1);
+          ctx.stroke();
+        }
+
+        // White top tape
+        ctx.strokeStyle = '#f8fafc';
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.moveTo(nl1.x, nl1.y);
+        ctx.lineTo(nr1.x, nr1.y);
+        ctx.stroke();
+
+        // Metallic posts
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(nl0.x, nl0.y + 2);
+        ctx.lineTo(nl1.x, nl1.y - 2);
+        ctx.moveTo(nr0.x, nr0.y + 2);
+        ctx.lineTo(nr1.x, nr1.y - 2);
+        ctx.stroke();
+      }
+
+      function drawAIStickman() {
+        const ai = state.ai;
+        const prof = AI_PROFILES[state.difficulty];
+        // Stickman stands slightly behind the paddle so the right arm reaches forward to hold the paddle
+        const paddlePos = project(ai.x, ai.y, 0.09);
+        const bodyWorldX = ai.x - 0.09;
+        const bodyWorldY = ai.y - 0.16;
+        const hip = project(bodyWorldX, bodyWorldY, 0.04);
+        const u = Math.max(22, 0.145 * view.scaleY * hip.s); // base unit size scaled by perspective
+
+        const lean = Math.max(-0.28, Math.min(0.28, ai.vx * 0.065));
+        const bob = Math.abs(Math.sin(ai.walkPhase)) * u * 0.12 + ai.swingAnim * u * 0.10;
+        const stride = Math.sin(ai.walkPhase) * u * 0.42;
+
+        const hipX = hip.x;
+        const hipY = hip.y - u * 0.35 - bob;
+        const shoulderX = hipX + Math.sin(lean) * u * 0.92;
+        const shoulderY = hipY - Math.cos(lean) * u * 0.92;
+        const headR = u * 0.62;
+        const headX = shoulderX + Math.sin(lean) * (headR + u * 0.14);
+        const headY = shoulderY - Math.cos(lean) * (headR + u * 0.14);
+
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        // Ground shadow under stickman
+        ctx.fillStyle = 'rgba(2, 6, 18, 0.42)';
+        ctx.beginPath();
+        ctx.ellipse(hipX, hip.y + u * 0.42, u * 0.65, u * 0.22, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        const strokeStick = (drawPath) => {
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = Math.max(5.5, u * 0.24);
+          ctx.beginPath();
+          drawPath();
+          ctx.stroke();
+
+          ctx.strokeStyle = '#f1f5f9';
+          ctx.lineWidth = Math.max(3, u * 0.135);
+          ctx.beginPath();
+          drawPath();
+          ctx.stroke();
+        };
+
+        // Animated legs (athletic ping-pong stance + striding)
+        const leftFootX = hipX - u * 0.36 + stride;
+        const leftFootY = hip.y + u * 0.38 - Math.max(0, stride * 0.22);
+        const rightFootX = hipX + u * 0.36 - stride;
+        const rightFootY = hip.y + u * 0.38 - Math.max(0, -stride * 0.22);
+        const leftKneeX = (hipX + leftFootX) * 0.5 - u * 0.12;
+        const leftKneeY = (hipY + leftFootY) * 0.5;
+        const rightKneeX = (hipX + rightFootX) * 0.5 + u * 0.12;
+        const rightKneeY = (hipY + rightFootY) * 0.5;
+
+        strokeStick(() => {
+          ctx.moveTo(hipX, hipY);
+          ctx.lineTo(leftKneeX, leftKneeY);
+          ctx.lineTo(leftFootX, leftFootY);
+          ctx.moveTo(hipX, hipY);
+          ctx.lineTo(rightKneeX, rightKneeY);
+          ctx.lineTo(rightFootX, rightFootY);
+        });
+
+        // Torso
+        strokeStick(() => {
+          ctx.moveTo(hipX, hipY);
+          ctx.lineTo(shoulderX, shoulderY);
+        });
+
+        // Left balancing arm
+        const balWave = Math.sin(ai.walkPhase + 1.2) * u * 0.22;
+        const leftElbowX = shoulderX - u * 0.42;
+        const leftElbowY = shoulderY + u * 0.28 + balWave * 0.5;
+        const leftHandX = shoulderX - u * 0.68;
+        const leftHandY = shoulderY + u * 0.08 + balWave;
+        strokeStick(() => {
+          ctx.moveTo(shoulderX, shoulderY);
+          ctx.lineTo(leftElbowX, leftElbowY);
+          ctx.lineTo(leftHandX, leftHandY);
+        });
+
+        // Right hitting arm reaching smoothly to the AI paddle!
+        const elbowX = (shoulderX + paddlePos.x) * 0.5 + u * 0.26;
+        const elbowY = (shoulderY + paddlePos.y) * 0.5 + u * 0.16 - ai.swingAnim * u * 0.18;
+        strokeStick(() => {
+          ctx.moveTo(shoulderX, shoulderY);
+          ctx.lineTo(elbowX, elbowY);
+          ctx.lineTo(paddlePos.x, paddlePos.y);
+        });
+
+        // Circular Qian Jun Head Portrait on top of stickman!
+        ctx.save();
+        ctx.translate(headX, headY);
+        ctx.rotate(lean * 0.65 + (ai.swingAnim > 0 ? Math.sin(ai.swingAnim * Math.PI) * 0.15 : 0));
+
+        ctx.beginPath();
+        ctx.arc(0, 0, headR, 0, Math.PI * 2);
+        ctx.closePath();
+        ctx.save();
+        ctx.clip();
+        if (aiHeadLoaded) {
+          ctx.drawImage(aiHeadImg, -headR, -headR, headR * 2, headR * 2);
+        } else {
+          ctx.fillStyle = '#e2e8f0';
+          ctx.fillRect(-headR, -headR, headR * 2, headR * 2);
+        }
+        ctx.restore();
+
+        // Crisp colored border ring matching current difficulty tier
+        ctx.strokeStyle = prof.color;
+        ctx.lineWidth = Math.max(2.2, u * 0.09);
+        ctx.stroke();
+
+        // Nameplate tag floating subtly above head
+        ctx.font = `700 ${Math.max(10, Math.round(u * 0.34))}px Inter, "PingFang SC", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+        const tagW = Math.max(36, u * 1.35);
+        const tagH = Math.max(15, u * 0.46);
+        ctx.beginPath();
+        ctx.roundRect(-tagW / 2, -headR - tagH - 4, tagW, tagH, 6);
+        ctx.fill();
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillText('钱军', 0, -headR - 5);
+
+        ctx.restore();
+
+        // Comic Speech Bubble when Qian Jun shouts!
+        if (ai.shoutTimer > 0 && ai.shoutText) {
+          const progress = 1 - ai.shoutTimer / Math.max(0.01, ai.shoutMaxTime);
+          const popScale = progress < 0.12 ? 0.65 + (progress / 0.12) * 0.42 : (progress > 0.85 ? Math.max(0, (1 - progress) / 0.15) : 1);
+          const fontSize = Math.max(12, Math.round(u * (ai.shoutUrgent ? 0.48 : 0.40)));
+          ctx.save();
+          ctx.font = `800 ${fontSize}px Inter, "PingFang SC", "Microsoft YaHei", sans-serif`;
+          const textW = ctx.measureText(ai.shoutText).width;
+          const padX = 11;
+          const padY = 6;
+          const bw = textW + padX * 2;
+          const bh = fontSize + padY * 2;
+
+          // Place bubble to the right of head unless near right screen edge
+          const placeLeft = (headX + headR + bw + 20 > view.w);
+          const bx = placeLeft ? (headX - headR - 12 - bw) : (headX + headR + 12);
+          const by = Math.max(8, headY - bh * 0.65);
+
+          ctx.translate(bx + bw / 2, by + bh / 2);
+          ctx.scale(popScale, popScale);
+          ctx.translate(-bw / 2, -bh / 2);
+
+          // Bubble background
+          ctx.fillStyle = ai.shoutUrgent ? '#ef4444' : '#ffffff';
+          ctx.strokeStyle = ai.shoutUrgent ? '#fef08a' : '#0f172a';
+          ctx.lineWidth = ai.shoutUrgent ? 2.5 : 2;
+          ctx.beginPath();
+          ctx.roundRect(0, 0, bw, bh, 11);
+          ctx.fill();
+          ctx.stroke();
+
+          // Speech pointer triangle
+          ctx.beginPath();
+          if (placeLeft) {
+            ctx.moveTo(bw - 1, bh * 0.42);
+            ctx.lineTo(bw + 8, bh * 0.56);
+            ctx.lineTo(bw - 1, bh * 0.68);
+          } else {
+            ctx.moveTo(1, bh * 0.42);
+            ctx.lineTo(-8, bh * 0.56);
+            ctx.lineTo(1, bh * 0.68);
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          // Shout text
+          ctx.fillStyle = ai.shoutUrgent ? '#ffffff' : '#0f172a';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(ai.shoutText, bw / 2, bh / 2 + 1);
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+
+      function drawPaddle(paddle, isPlayer) {
+        const pos = project(paddle.x, paddle.y, 0.09);
+        const rk = isPlayer ? RACKETS[state.racket] : (state.gameMode === 'p2p' ? (RACKETS[state.oppRacket] || RACKETS.spin) : RACKETS[state.racket]);
+        const padScale = isPlayer ? rk.visualScale : (state.gameMode === 'p2p' ? rk.visualScale : 1.0);
+        const radX = 0.088 * padScale * view.scaleX * pos.s;
+        const radY = 0.078 * padScale * view.scaleY * pos.s;
+
+        // Active spin glow on player's paddle
+        let auraColor = null;
+        if (isPlayer) {
+          const mode = getActivePlayerSpinInput();
+          if (mode === 'topspin') auraColor = 'rgba(251, 146, 60, 0.55)';
+          else if (mode === 'backspin') auraColor = 'rgba(56, 189, 248, 0.55)';
+          else if (mode === 'sideL' || mode === 'sideR') auraColor = 'rgba(192, 132, 252, 0.55)';
+        }
+
+        ctx.save();
+        ctx.translate(pos.x, pos.y);
+        // Subtle tilt based on horizontal speed + swing pop
+        const tilt = Math.max(-0.38, Math.min(0.38, paddle.vx * 0.09));
+        const pop = 1 + paddle.swingAnim * 0.16;
+        ctx.rotate(tilt);
+        ctx.scale(pop, pop);
+
+        // Shadow
+        ctx.fillStyle = 'rgba(0,0,0,0.35)';
+        ctx.beginPath();
+        ctx.ellipse(3, 12, radX * 0.95, radY * 0.75, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Spin aura ring
+        if (auraColor) {
+          ctx.strokeStyle = auraColor;
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, radX + 4, radY + 4, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Wooden handle
+        ctx.fillStyle = '#c2864b';
+        ctx.strokeStyle = '#7c4d21';
+        ctx.lineWidth = 1.5;
+        const handleDir = isPlayer ? 1 : -1;
+        ctx.beginPath();
+        ctx.roundRect(-radX * 0.22, handleDir * radY * 0.65, radX * 0.44, handleDir * radY * 0.85, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        // Blade rubber face
+        const rubberGrad = ctx.createRadialGradient(-radX * 0.25, -radY * 0.25, 2, 0, 0, radX);
+        if (isPlayer || state.gameMode === 'p2p') {
+          rubberGrad.addColorStop(0, rk.rubberLight);
+          rubberGrad.addColorStop(1, rk.rubberDark);
+        } else {
+          rubberGrad.addColorStop(0, '#334155');
+          rubberGrad.addColorStop(1, '#0f172a');
+        }
+        ctx.fillStyle = rubberGrad;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, radX, radY, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Edge tape
+        ctx.strokeStyle = isPlayer ? rk.edgeColor : '#64748b';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      function drawBallAndTrail() {
+        const b = state.ball;
+
+        // 1. Ground shadow on table
+        const sh = project(b.x, b.y, 0);
+        const hFactor = Math.max(0.35, 1 - b.z * 0.85);
+        const rSh = Math.max(3, BALL_R * view.scaleX * sh.s * 1.15 * hFactor);
+        ctx.fillStyle = `rgba(2, 6, 20, ${0.48 * hFactor})`;
+        ctx.beginPath();
+        ctx.ellipse(sh.x, sh.y, rSh, rSh * 0.72, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 2. Spin-colored trajectory trail
+        if (b.trail.length > 2) {
+          for (let i = 1; i < b.trail.length; i++) {
+            const p0 = project(b.trail[i - 1].x, b.trail[i - 1].y, Math.max(0, b.trail[i - 1].z));
+            const p1 = project(b.trail[i].x, b.trail[i].y, Math.max(0, b.trail[i].z));
+            const ratio = i / b.trail.length;
+            ctx.strokeStyle = b.trail[i].color;
+            ctx.globalAlpha = ratio * 0.65;
+            ctx.lineWidth = Math.max(1.5, ratio * 7.5 * p1.s);
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(p0.x, p0.y);
+            ctx.lineTo(p1.x, p1.y);
+            ctx.stroke();
+          }
+          ctx.globalAlpha = 1;
+        }
+
+        // 3. Ball body
+        const bp = project(b.x, b.y, Math.max(0, b.z));
+        const r = Math.max(6, BALL_R * view.scaleX * bp.s * (1 + Math.max(0, b.z) * 0.35));
+
+        const bGrad = ctx.createRadialGradient(bp.x - r * 0.32, bp.y - r * 0.32, r * 0.1, bp.x, bp.y, r);
+        bGrad.addColorStop(0, '#ffffff');
+        bGrad.addColorStop(0.65, '#fef08a');
+        bGrad.addColorStop(1, '#eab308');
+
+        ctx.fillStyle = bGrad;
+        ctx.beginPath();
+        ctx.arc(bp.x, bp.y, r, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 4. Visible rotating spin seam on ball
+        const spinMag = Math.hypot(b.spinX, b.spinY);
+        if (spinMag > 500) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(bp.x, bp.y, r, 0, Math.PI * 2);
+          ctx.clip();
+          const seamAngle = Math.atan2(b.spinY, b.spinX);
+          ctx.translate(bp.x, bp.y);
+          ctx.rotate(seamAngle);
+          const offset = Math.sin(b.spinPhase) * r * 0.72;
+          ctx.strokeStyle = classifySpin(b.spinX, b.spinY).color;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(-r, offset);
+          ctx.quadraticCurveTo(0, offset + r * 0.35, r, offset);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      function drawParticles() {
+        state.particles.forEach(pt => {
+          const p = project(pt.x, pt.y, Math.max(0, pt.z));
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+          ctx.fillStyle = pt.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 2.8 * p.s, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        });
+      }
+
+      function render() {
+        ctx.clearRect(0, 0, view.w, view.h);
+        drawTable();
+
+        // Depth-ordered drawing: AI stickman & paddle -> (ball if behind net) -> Net -> (ball if in front of net) -> Player paddle
+        if (state.gameMode !== 'p2p') drawAIStickman();
+        drawPaddle(state.ai, false);
+
+        if (state.ball.y < 0) {
+          drawBallAndTrail();
+          drawNet();
+        } else {
+          drawNet();
+          drawBallAndTrail();
+        }
+
+        drawPaddle(state.player, true);
+        drawParticles();
+      }
+
+      // ========================
+      // 10. EVENT LISTENERS
+      // ========================
+      function handlePointerMove(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        const sx = clientX - rect.left;
+        const sy = clientY - rect.top;
+        const world = screenToPlayerWorld(sx, sy);
+        state.player.targetX = world.x;
+        state.player.targetY = world.y;
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        sfx.init();
+        input.pointerActive = true;
+        input.lastPointerType = e.pointerType || 'mouse';
+        // Track dedicated pointer ID for paddle dragging so a second finger can tap spin buttons simultaneously
+        if (input.paddlePointerId === null || e.pointerType === 'mouse') {
+          input.paddlePointerId = e.pointerId;
+          handlePointerMove(e.clientX, e.clientY);
+        }
+        // Only desktop mouse buttons act as spin modifiers; touch dragging never locks spin
+        if (e.pointerType === 'mouse') {
+          if (e.button === 2) input.mouseDownRight = true;
+          else if (e.button === 0) input.mouseDownLeft = true;
+        }
+
+        if (state.phase === 'serve' && state.server === 'player') {
+          executePlayerServe();
+        }
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        input.lastPointerType = e.pointerType || 'mouse';
+        if (e.pointerType === 'mouse' || e.pointerId === input.paddlePointerId) {
+          handlePointerMove(e.clientX, e.clientY);
+        }
+      });
+
+      function releasePointer(e) {
+        if (e.pointerId === input.paddlePointerId) {
+          input.paddlePointerId = null;
+        }
+        if (e.pointerType === 'mouse') {
+          if (e.button === 2) input.mouseDownRight = false;
+          else if (e.button === 0) input.mouseDownLeft = false;
+        }
+      }
+      window.addEventListener('pointerup', releasePointer);
+      window.addEventListener('pointercancel', releasePointer);
+
+      canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+      window.addEventListener('keydown', (e) => {
+        input.keys[e.code] = true;
+        if (e.code === 'Space') {
+          if (state.phase === 'serve' && state.server === 'player') {
+            e.preventDefault();
+            executePlayerServe();
+          }
+        } else if (e.code === 'Escape' || e.code === 'KeyP') {
+          togglePause();
+        } else if (e.code === 'Digit1') {
+          state.strokeMode = 'auto'; syncStrokeModeUI();
+        } else if (e.code === 'Digit2') {
+          state.strokeMode = 'topspin'; syncStrokeModeUI();
+        } else if (e.code === 'Digit3') {
+          state.strokeMode = 'backspin'; syncStrokeModeUI();
+        } else if (e.code === 'Digit4') {
+          state.strokeMode = 'sideL'; syncStrokeModeUI();
+        } else if (e.code === 'Digit5') {
+          state.strokeMode = 'sideR'; syncStrokeModeUI();
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        input.keys[e.code] = false;
+      });
+
+      // Top bar difficulty buttons
+      document.querySelectorAll('.diff-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          sfx.init();
+          state.difficulty = btn.dataset.diff;
+          syncDifficultyUI();
+          updateHUD();
+          if (state.phase !== 'menu' && state.phase !== 'match_over') {
+            showCallout(`已切换钱军档位`, `当前实力：${AI_PROFILES[state.difficulty].name}`, 1000);
+          }
+        });
+      });
+
+      // Modal difficulty buttons
+      document.querySelectorAll('.modal-diff-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          sfx.init();
+          state.difficulty = btn.dataset.modalDiff;
+          syncDifficultyUI();
+          updateHUD();
+        });
+      });
+
+      // Pre-match racket selector buttons
+      document.querySelectorAll('.racket-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          sfx.init();
+          state.racket = btn.dataset.racket;
+          syncRacketUI();
+          if (state.p2pConnected) sendP2P({ t: 'rk', r: state.racket });
+          render();
+        });
+      });
+
+      // Mode tab switching (AI vs WebRTC P2P)
+      function switchGameModeUI(mode) {
+        state.gameMode = mode;
+        const isP2P = mode === 'p2p';
+        els.tabModeAI.className = 'btn-pill py-1.5 rounded-lg text-xs font-bold ' + (!isP2P ? 'bg-sky-600 text-white shadow' : 'text-slate-300 hover:text-white');
+        els.tabModeP2P.className = 'btn-pill py-1.5 rounded-lg text-xs font-bold ' + (isP2P ? 'bg-emerald-600 text-white shadow' : 'text-slate-300 hover:text-white');
+        els.modalP2PSection.classList.toggle('hidden', !isP2P);
+        els.modalDiffSection.classList.toggle('hidden', isP2P);
+        els.btnModalPrimary.classList.toggle('hidden', isP2P && !state.p2pConnected);
+        if (!isP2P) closeP2P();
+        updateHUD();
+      }
+
+      els.tabModeAI.addEventListener('click', () => { sfx.init(); switchGameModeUI('ai'); });
+      els.tabModeP2P.addEventListener('click', () => { sfx.init(); switchGameModeUI('p2p'); });
+      els.btnP2PHost.addEventListener('click', () => {
+        sfx.init();
+        ensureWS(() => sendP2P({ t: 'create_room' }));
+      });
+      els.btnCopyOffer.addEventListener('click', () => copyTextSafe(p2p.roomCode, els.btnCopyOffer));
+      els.btnWsJoin.addEventListener('click', () => {
+        sfx.init();
+        const code = els.wsRoomInput.value.trim();
+        if (!code) { setP2PMessage('请先输入 4 位房间号', true); return; }
+        ensureWS(() => sendP2P({ t: 'join_room', code }));
+      });
+
+      // Stroke mode buttons: use pointerdown for zero-latency multi-touch switching while holding paddle
+      document.querySelectorAll('.stroke-btn').forEach(btn => {
+        const selectMode = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          sfx.init();
+          state.strokeMode = btn.dataset.mode;
+          syncStrokeModeUI();
+        };
+        btn.addEventListener('pointerdown', selectMode);
+        btn.addEventListener('click', (e) => e.preventDefault());
+      });
+
+      // Match format toggle
+      els.btnFormat.addEventListener('click', () => {
+        sfx.init();
+        state.matchFormat = state.matchFormat === 1 ? 3 : 1;
+        els.btnFormat.textContent = state.matchFormat === 3 ? '三局' : '11分';
+        if (state.phase !== 'menu') {
+          startNewMatch();
+        } else {
+          updateHUD();
+        }
+      });
+
+      // Sound toggle
+      els.btnSound.addEventListener('click', () => {
+        sfx.init();
+        sfx.muted = !sfx.muted;
+        els.iconSoundOn.classList.toggle('hidden', sfx.muted);
+        els.iconSoundOff.classList.toggle('hidden', !sfx.muted);
+      });
+
+      function togglePause() {
+        if (state.phase === 'menu' || state.phase === 'match_over') return;
+        if (state.phase === 'paused') {
+          state.phase = state.prevPhase;
+          els.modal.classList.add('hidden');
+          els.btnPause.textContent = '暂停';
+        } else {
+          state.prevPhase = state.phase;
+          state.phase = 'paused';
+          els.modalTitle.textContent = '比赛已暂停';
+          els.modalSubtitle.textContent = `当前比分 你 ${state.scorePlayer} : ${state.scoreAI} 钱军（${AI_PROFILES[state.difficulty].name}）`;
+          els.modalStats.classList.add('hidden');
+          els.modalGuide.classList.remove('hidden');
+          els.modalDiffSection.classList.remove('hidden');
+          els.btnModalResume.classList.remove('hidden');
+          els.btnModalPrimary.textContent = '重新开始';
+          els.modal.classList.remove('hidden');
+          els.btnPause.textContent = '继续';
+        }
+      }
+
+      els.btnPause.addEventListener('click', () => {
+        sfx.init();
+        togglePause();
+      });
+
+      els.btnRestart.addEventListener('click', () => {
+        startNewMatch();
+      });
+
+      els.btnModalPrimary.addEventListener('click', () => {
+        startNewMatch();
+      });
+
+      els.btnModalResume.addEventListener('click', () => {
+        togglePause();
+      });
+
+      els.btnServeNow.addEventListener('click', () => {
+        executePlayerServe();
+      });
+
+      // ========================
+      // 11. MAIN LOOP
+      // ========================
+      let rafId = null;
+      let lastTime = 0;
+
+      function loop(ts) {
+        if (!lastTime) lastTime = ts;
+        const dt = Math.min(0.035, (ts - lastTime) / 1000);
+        lastTime = ts;
+
+        update(dt);
+        render();
+        rafId = requestAnimationFrame(loop);
+      }
+
+      window.addEventListener('resize', () => {
+        resizeCanvas();
+        render();
+      });
+
+      window.onload = () => {
+        resizeCanvas();
+        syncDifficultyUI();
+        syncRacketUI();
+        syncStrokeModeUI();
+        updateHUD();
+        if (rafId) cancelAnimationFrame(rafId);
+        lastTime = 0;
+        rafId = requestAnimationFrame(loop);
+      };
+    })();
+  </script>
+</body>
+</html>
