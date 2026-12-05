@@ -339,14 +339,14 @@
           <!-- Character Selection -->
           <div>
             <div class="text-xs font-semibold text-slate-300 mb-1.5">选择角色（能量满自动放技）</div>
-            <div class="grid grid-cols-2 gap-1.5">
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
               <button data-char="malong" class="char-btn btn-pill rounded-xl p-2 text-left border-2 border-amber-400 bg-amber-950/40">
                 <div class="text-xs sm:text-sm font-extrabold text-amber-300">马龙</div>
                 <div class="text-[10px] text-slate-300 mt-0.5">正手爆拉 · 反手抹</div>
               </button>
               <button data-char="fanzhendong" class="char-btn btn-pill rounded-xl p-2 text-left border border-slate-700 bg-slate-900/70">
                 <div class="text-xs sm:text-sm font-extrabold text-sky-300">樊振东</div>
-                <div class="text-[10px] text-slate-300 mt-0.5">正手削球 · 反手变直线</div>
+                <div class="text-[10px] text-slate-300 mt-0.5">正手重炮 · 反手变直线</div>
               </button>
               <button data-char="wangchuqin" class="char-btn btn-pill rounded-xl p-2 text-left border border-slate-700 bg-slate-900/70">
                 <div class="text-xs sm:text-sm font-extrabold text-rose-300">王楚钦</div>
@@ -355,6 +355,14 @@
               <button data-char="moregard" class="char-btn btn-pill rounded-xl p-2 text-left border border-slate-700 bg-slate-900/70">
                 <div class="text-xs sm:text-sm font-extrabold text-cyan-300">莫雷高德</div>
                 <div class="text-[10px] text-slate-300 mt-0.5">抽象侧切 · 大逼兜正手</div>
+              </button>
+              <button data-char="flebrun" class="char-btn btn-pill rounded-xl p-2 text-left border border-slate-700 bg-slate-900/70">
+                <div class="text-xs sm:text-sm font-extrabold text-blue-300">F·勒布伦</div>
+                <div class="text-[10px] text-slate-300 mt-0.5">近台摆速（持续3回合）</div>
+              </button>
+              <button data-char="linshidong" class="char-btn btn-pill rounded-xl p-2 text-left border border-slate-700 bg-slate-900/70">
+                <div class="text-xs sm:text-sm font-extrabold text-emerald-300">林诗栋</div>
+                <div class="text-[10px] text-slate-300 mt-0.5">反手爆抽 · 精准格挡</div>
               </button>
             </div>
           </div>
@@ -404,7 +412,6 @@
             <span class="text-xs font-bold text-emerald-400">4 位房间号实时联机</span>
             <span id="p2p-status-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 font-semibold">未连接</span>
           </div>
-
           <div class="bg-slate-950/70 rounded-xl p-2.5 border border-slate-800 space-y-2">
             <div class="flex items-center justify-between gap-2">
               <span class="text-xs font-semibold text-indigo-300">我是房主 · 创建房间</span>
@@ -418,7 +425,6 @@
               <button id="btn-copy-offer" class="btn-pill px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white">复制房号</button>
             </div>
           </div>
-
           <div class="bg-slate-950/70 rounded-xl p-2.5 border border-slate-800 space-y-2">
             <div class="text-xs font-semibold text-teal-300">我是好友 · 输入房间号加入</div>
             <div class="flex gap-2">
@@ -426,7 +432,6 @@
               <button id="btn-ws-join" class="btn-pill px-4 py-1.5 rounded-lg text-xs font-bold bg-teal-600 hover:bg-teal-500 text-white shrink-0">加入开战</button>
             </div>
           </div>
-
           <div id="p2p-msg" class="text-[11px] text-amber-300 hidden"></div>
         </div>
 
@@ -720,14 +725,14 @@
         fanzhendong: {
           name: '樊振东',
           color: '#38bdf8',
-          glow: 'rgba(56, 189, 248, 0.7)',
-          skillFore: '正手削球',
+          glow: 'rgba(56, 189, 248, 0.72)',
+          skillFore: '正手重炮',
           skillBack: '反手变直线'
         },
         wangchuqin: {
           name: '王楚钦',
           color: '#fb7185',
-          glow: 'rgba(251, 113, 133, 0.7)',
+          glow: 'rgba(251, 113, 133, 0.72)',
           skillFore: '倒地爆冲',
           skillBack: '遮挡发球'
         },
@@ -737,6 +742,20 @@
           glow: 'rgba(34, 211, 238, 0.72)',
           skillFore: '大逼兜正手',
           skillBack: '抽象侧切'
+        },
+        flebrun: {
+          name: 'F·勒布伦',
+          color: '#60a5fa',
+          glow: 'rgba(96, 165, 250, 0.75)',
+          skillFore: '近台摆速',
+          skillBack: '近台摆速'
+        },
+        linshidong: {
+          name: '林诗栋',
+          color: '#34d399',
+          glow: 'rgba(52, 211, 153, 0.75)',
+          skillFore: '精准格挡',
+          skillBack: '反手爆抽'
         }
       };
 
@@ -992,6 +1011,8 @@
           spinBonus: 0,
           speedBonus: 0,
           hiddenBallTimer: 0, // Wang Chuqin hidden serve visual shimmer
+          rapidBuffRounds: 0, // F·勒布伦 近台摆速 remaining rounds (3)
+          blockBuffHits: 0,   // 林诗栋 精准格挡 shield hits
           skillActiveGlow: 0,
           purchasedIds: {}
         },
@@ -1546,142 +1567,53 @@
       // ========================
       // 4B. WEBSOCKET 4-DIGIT ROOM MULTIPLAYER
       // ========================
-      const p2p = {
-        ws: null,
-        roomCode: '',
-        lastSendTime: 0,
-        lastPingSent: 0
-      };
-
+      const p2p = { ws: null, roomCode: '', lastSendTime: 0, lastPingSent: 0 };
       function setP2PMessage(msg, isError = false) {
         if (!msg) { els.p2pMsg.classList.add('hidden'); return; }
         els.p2pMsg.textContent = msg;
         els.p2pMsg.className = 'text-[11px] ' + (isError ? 'text-rose-400' : 'text-amber-300');
         els.p2pMsg.classList.remove('hidden');
       }
-
       function setP2PBadge(text, colorCls) {
         els.p2pStatusBadge.textContent = text;
         els.p2pStatusBadge.className = 'text-[10px] px-2 py-0.5 rounded-full font-semibold ' + colorCls;
       }
-
       function copyTextSafe(text, btnEl) {
         if (!text) return;
-        const done = () => {
-          const orig = btnEl.textContent;
-          btnEl.textContent = '已复制';
-          setTimeout(() => { btnEl.textContent = orig; }, 1200);
-        };
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
-        } else {
-          fallbackCopy(text, done);
-        }
+        const done = () => { const orig = btnEl.textContent; btnEl.textContent = '已复制'; setTimeout(() => { btnEl.textContent = orig; }, 1200); };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+        else fallbackCopy(text, done);
       }
-
       function fallbackCopy(text, cb) {
-        try {
-          const ta = document.createElement('textarea');
-          ta.value = text;
-          ta.style.position = 'fixed';
-          ta.style.opacity = '0';
-          document.body.appendChild(ta);
-          ta.select();
-          document.execCommand('copy');
-          document.body.removeChild(ta);
-          cb();
-        } catch (e) {}
+        try { const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); cb(); } catch (e) {}
       }
-
       function closeP2P() {
-        if (p2p.ws) {
-          try {
-            if (p2p.ws.readyState === 1) p2p.ws.send(JSON.stringify({ t: 'leave_room' }));
-            p2p.ws.close();
-          } catch (e) {}
-          p2p.ws = null;
-        }
-        p2p.roomCode = '';
-        state.p2pConnected = false;
-        state.p2pPingMs = 0;
-        els.p2pHostBox.classList.add('hidden');
-        setP2PBadge('未连接', 'bg-slate-800 text-slate-300');
+        if (p2p.ws) { try { if (p2p.ws.readyState === 1) p2p.ws.send(JSON.stringify({ t: 'leave_room' })); p2p.ws.close(); } catch (e) {} p2p.ws = null; }
+        p2p.roomCode = ''; state.p2pConnected = false; state.p2pPingMs = 0; els.p2pHostBox.classList.add('hidden'); setP2PBadge('未连接', 'bg-slate-800 text-slate-300');
       }
-
-      function sendP2P(obj) {
-        if (p2p.ws && p2p.ws.readyState === 1) {
-          try { p2p.ws.send(JSON.stringify(obj)); } catch (e) {}
-        }
-      }
-
+      function sendP2P(obj) { if (p2p.ws && p2p.ws.readyState === 1) { try { p2p.ws.send(JSON.stringify(obj)); } catch (e) {} } }
       function ensureWS(onReady) {
         if (p2p.ws && p2p.ws.readyState === 1) { onReady(); return; }
         if (p2p.ws) { try { p2p.ws.close(); } catch (e) {} }
         const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
         const url = `${proto}//${location.host}/ws`;
-        setP2PBadge('连接服务器...', 'bg-amber-600 text-white');
-        setP2PMessage('正在连接联机服务器...');
+        setP2PBadge('连接服务器...', 'bg-amber-600 text-white'); setP2PMessage('正在连接联机服务器...');
         try {
-          const ws = new WebSocket(url);
-          p2p.ws = ws;
-          ws.onopen = () => {
-            setP2PBadge('已连服务器', 'bg-sky-600 text-white');
-            onReady();
-          };
+          const ws = new WebSocket(url); p2p.ws = ws;
+          ws.onopen = () => { setP2PBadge('已连服务器', 'bg-sky-600 text-white'); onReady(); };
           ws.onmessage = (ev) => {
             try {
               const msg = JSON.parse(ev.data);
-              if (msg.t === 'room_created') {
-                p2p.roomCode = msg.code;
-                state.p2pRole = 'host';
-                els.wsRoomCodeDisplay.textContent = msg.code;
-                els.p2pHostBox.classList.remove('hidden');
-                setP2PBadge(`房间 ${msg.code} 等待加入`, 'bg-indigo-600 text-white');
-                setP2PMessage(`房间 ${msg.code} 已创建！好友输入此 4 位房号即可立刻开打。`);
-              } else if (msg.t === 'room_ready') {
-                p2p.roomCode = msg.code;
-                state.p2pRole = msg.role;
-                state.p2pConnected = true;
-                state.gameMode = 'p2p';
-                setP2PBadge(`房间 ${msg.code} 对战中`, 'bg-emerald-600 text-white');
-                setP2PMessage('');
-                sendP2P({ t: 'rk', r: state.racket });
-                if (state.p2pRole === 'host') {
-                  startNewMatch();
-                } else {
-                  els.modal.classList.add('hidden');
-                  state.phase = 'serve';
-                  showCallout('联机成功！', `已加入房间 ${msg.code}，准备开打`, 1400);
-                }
-                updateHUD();
-              } else if (msg.t === 'room_error') {
-                setP2PMessage(msg.msg || '加入房间失败', true);
-                setP2PBadge('加入失败', 'bg-rose-600 text-white');
-              } else if (msg.t === 'peer_left') {
-                state.p2pConnected = false;
-                setP2PBadge('对手已离开', 'bg-rose-600 text-white');
-                showCallout('对手已离开房间', '可重新创建或切换其他模式', 2200);
-                updateHUD();
-              } else {
-                handleP2PMessage(msg);
-              }
+              if (msg.t === 'room_created') { p2p.roomCode = msg.code; state.p2pRole = 'host'; els.wsRoomCodeDisplay.textContent = msg.code; els.p2pHostBox.classList.remove('hidden'); setP2PBadge(`房间 ${msg.code} 等待加入`, 'bg-indigo-600 text-white'); setP2PMessage(`房间 ${msg.code} 已创建！好友输入此 4 位房号即可立刻开打。`); }
+              else if (msg.t === 'room_ready') { p2p.roomCode = msg.code; state.p2pRole = msg.role; state.p2pConnected = true; state.gameMode = 'p2p'; setP2PBadge(`房间 ${msg.code} 对战中`, 'bg-emerald-600 text-white'); setP2PMessage(''); sendP2P({ t: 'rk', r: state.racket }); if (state.p2pRole === 'host') startNewMatch(); else { els.modal.classList.add('hidden'); state.phase = 'serve'; showCallout('联机成功！', `已加入房间 ${msg.code}，准备开打`, 1400); } updateHUD(); }
+              else if (msg.t === 'room_error') { setP2PMessage(msg.msg || '加入房间失败', true); setP2PBadge('加入失败', 'bg-rose-600 text-white'); }
+              else if (msg.t === 'peer_left') { state.p2pConnected = false; setP2PBadge('对手已离开', 'bg-rose-600 text-white'); showCallout('对手已离开房间', '可重新创建或切换其他模式', 2200); updateHUD(); }
+              else handleP2PMessage(msg);
             } catch (e) {}
           };
-          ws.onclose = () => {
-            if (state.p2pConnected) {
-              state.p2pConnected = false;
-              showCallout('服务器连接已断开', '请重新加入房间', 2000);
-            }
-            setP2PBadge('未连接', 'bg-slate-800 text-slate-300');
-            updateHUD();
-          };
-          ws.onerror = () => {
-            setP2PMessage('无法连接联机服务器，请先运行 npm start 启动服务端', true);
-            setP2PBadge('连接失败', 'bg-rose-600 text-white');
-          };
-        } catch (err) {
-          setP2PMessage('请在部署或运行 npm start 后通过网址打开本页面联机', true);
-        }
+          ws.onclose = () => { if (state.p2pConnected) { state.p2pConnected = false; showCallout('服务器连接已断开', '请重新加入房间', 2000); } setP2PBadge('未连接', 'bg-slate-800 text-slate-300'); updateHUD(); };
+          ws.onerror = () => { setP2PMessage('无法连接联机服务器，请先运行 npm start 启动服务端', true); setP2PBadge('连接失败', 'bg-rose-600 text-white'); };
+        } catch (err) { setP2PMessage('请在部署或运行 npm start 后通过网址打开本页面联机', true); }
       }
 
       function handleP2PMessage(msg) {
@@ -2019,7 +1951,8 @@
         document.querySelectorAll('.char-btn').forEach(btn => {
           const active = btn.dataset.char === state.rogue.charId;
           const id = btn.dataset.char;
-          const border = id === 'malong' ? 'border-amber-400 bg-amber-950/40' : (id === 'fanzhendong' ? 'border-sky-400 bg-sky-950/40' : (id === 'moregard' ? 'border-cyan-400 bg-cyan-950/40' : 'border-rose-400 bg-rose-950/40'));
+          const borderMap = { malong: 'border-amber-400 bg-amber-950/40', fanzhendong: 'border-sky-400 bg-sky-950/40', wangchuqin: 'border-rose-400 bg-rose-950/40', moregard: 'border-cyan-400 bg-cyan-950/40', flebrun: 'border-blue-400 bg-blue-950/40', linshidong: 'border-emerald-400 bg-emerald-950/40' };
+          const border = borderMap[id] || 'border-amber-400 bg-amber-950/40';
           btn.className = 'char-btn btn-pill rounded-xl p-2 text-left ' + (active ? `border-2 ${border}` : 'border border-slate-700 bg-slate-900/70');
         });
         document.querySelectorAll('.dungeon-btn').forEach(btn => {
@@ -2043,6 +1976,8 @@
         rg.spinBonus = meta.racketLv * 0.06;
         rg.speedBonus = meta.racketLv * 0.04;
         rg.hiddenBallTimer = 0;
+        rg.rapidBuffRounds = 0;
+        rg.blockBuffHits = 0;
         rg.purchasedIds = {};
         state.maxRally = 0;
         state.maxSpinRpm = 0;
@@ -2061,6 +1996,8 @@
         state.firstServerOfSet = 'player';
         state.server = 'player';
         rg.hiddenBallTimer = 0;
+        rg.rapidBuffRounds = 0;
+        rg.blockBuffHits = 0;
         const isBoss = rg.stage % 5 === 0;
         resizeCanvas();
         setupServe();
@@ -2188,12 +2125,13 @@
         const norm = Math.max(0, Math.min(1, (p.rating - 80) / 19));
         let skillFore = '招牌正手爆冲', skillBack = '反手大角强撕', archetype = 'generic', hexPaddle = false;
         if (p.name === '马龙') { skillFore = '正手爆拉'; skillBack = '反手抹'; archetype = 'malong'; }
-        else if (p.name === '樊振东') { skillFore = '正手削球'; skillBack = '反手变直线'; archetype = 'fanzhendong'; }
+        else if (p.name === '樊振东') { skillFore = '正手重炮'; skillBack = '反手变直线'; archetype = 'fanzhendong'; }
         else if (p.name === '王楚钦') { skillFore = '倒地爆冲'; skillBack = '遮挡发球'; archetype = 'wangchuqin'; }
         else if (p.name === '莫雷高德') { skillFore = '大逼兜正手'; skillBack = '抽象侧切'; archetype = 'moregard'; hexPaddle = true; }
         else if (p.name === '张本智和') { skillFore = '近台极速暴撕'; skillBack = '反手超速连击'; archetype = 'speed'; }
         else if (p.name === '林昀儒') { skillFore = '台内霸王拧'; skillBack = '反手极速劈长'; archetype = 'spin'; }
-        else if (p.name === 'F·勒布伦' || p.name === 'A·勒布伦') { skillFore = '直拍极速横打'; skillBack = '主场强力发抢'; archetype = 'speed'; }
+        else if (p.name === 'F·勒布伦') { skillFore = '近台摆速'; skillBack = '近台摆速'; archetype = 'flebrun'; }
+        else if (p.name === 'A·勒布伦') { skillFore = '直拍极速横打'; skillBack = '主场强力发抢'; archetype = 'speed'; }
         else if (p.name === '卡尔德拉诺') { skillFore = '中远台重炮'; skillBack = '反手大力爆冲'; archetype = 'power'; }
         else if (p.name === '奥恰洛夫' || p.name === '波尔') { skillFore = '高吊强转弧圈'; skillBack = '潜水艇奇旋'; archetype = 'spin'; }
 
@@ -2907,7 +2845,8 @@
         const rg = state.rogue;
         const isRogue = state.gameMode === 'rogue';
         const olyHero = (state.gameMode === 'olympic' && state.olympic.teamMode === 'history') ? state.olympic.playerHero : null;
-        const totalAreaMult = rk.hitAreaMult * (isRogue ? (1 + rg.areaBonus) : (olyHero ? (1 + olyHero.areaBonus) : 1.0));
+        const blockShieldBoost = (rg.blockBuffHits > 0) ? 1.45 : 1.0;
+        const totalAreaMult = rk.hitAreaMult * blockShieldBoost * (isRogue ? (1 + rg.areaBonus) : (olyHero ? (1 + olyHero.areaBonus) : 1.0));
         const screenHitRadius = Math.max(46, 0.21 * view.scaleX * pp.s) * totalAreaMult;
         const worldHitRadius = 0.33 * totalAreaMult;
 
@@ -3001,26 +2940,26 @@
               }
             } else if (rg.charId === 'fanzhendong') {
               if (isForehand) {
-                // 樊振东 · 正手削球 (monster heavy backspin drop that brakes hard)
-                spinY = -Math.min(6400, 5400 * skScale);
-                spinX = openSide * 2000;
-                flightTime = 0.56;
-                finalTargetX = openSide * (HALF_W * 0.62);
-                finalTargetY = -HALF_L + 0.56;
-                b.skillPowerPenalty = 0.42 + meta.skillLv * 0.045;
-                showSkillVFX('fanzhendong', '正手削球');
+                // 樊振东 · 正手重炮 (heavy topspin cannon!)
+                spinY = Math.min(6600, 5600 * skScale);
+                spinX = openSide * 1500;
+                flightTime = Math.min(flightTime, 0.34) * 0.72;
+                finalTargetX = openSide * (HALF_W * 0.70);
+                finalTargetY = -HALF_L + 0.32;
+                b.skillPowerPenalty = 0.48 + meta.skillLv * 0.045;
+                showSkillVFX('fanzhendong', '正手重炮');
               } else {
-                // 樊振东 · 反手变直线 (blistering down-the-line laser)
+                // 樊振东 · 反手变直线 (TRUE dead-straight down the left sideline — NEVER cross-court!)
                 spinX = 0;
-                spinY = Math.min(5800, 3900 * skScale);
-                flightTime = Math.min(flightTime, 0.35) * 0.76;
-                finalTargetX = openSide * (HALF_W * 0.68);
-                finalTargetY = -HALF_L + 0.34;
+                spinY = Math.min(5800, 4100 * skScale);
+                flightTime = Math.min(flightTime, 0.34) * 0.74;
+                finalTargetX = Math.max(-HALF_W + 0.24, Math.min(-HALF_W * 0.48, b.x));
+                finalTargetY = -HALF_L + 0.32;
                 b.skillPowerPenalty = 0.46 + meta.skillLv * 0.045;
                 showSkillVFX('fanzhendong', '反手变直线');
               }
             } else if (rg.charId === 'wangchuqin') {
-              // 王楚钦 · 倒地爆冲 (explosive power cannon)
+              // 王楚钦 · 倒地爆冲 (rally always triggers 倒地爆冲, NEVER 遮挡发球!)
               spinY = Math.min(6600, 5600 * skScale);
               spinX = openSide * 2600;
               flightTime = Math.min(flightTime, 0.35) * 0.74;
@@ -3030,7 +2969,6 @@
               showSkillVFX('wangchuqin', '倒地爆冲');
             } else if (rg.charId === 'moregard') {
               if (isForehand) {
-                // 莫雷高德 · 大逼兜正手 (explosive slap-drive cannon!)
                 spinY = Math.min(6000, 4600 * skScale);
                 spinX = openSide * 3000;
                 flightTime = Math.min(flightTime, 0.34) * 0.72;
@@ -3039,7 +2977,6 @@
                 b.skillPowerPenalty = 0.48 + meta.skillLv * 0.045;
                 showSkillVFX('moregard', '大逼兜正手');
               } else {
-                // 莫雷高德 · 抽象侧切 (wild banana side-slice + heavy backspin drop!)
                 spinX = openSide * Math.min(6500, 5800 * skScale);
                 spinY = -Math.min(4800, 3800 * skScale);
                 flightTime = 0.50;
@@ -3048,8 +2985,50 @@
                 b.skillPowerPenalty = 0.46 + meta.skillLv * 0.045;
                 showSkillVFX('moregard', '抽象侧切');
               }
+            } else if (rg.charId === 'flebrun') {
+              // F·勒布伦 · 近台摆速 (activates 3-round rapid-fire speed mode!)
+              rg.rapidBuffRounds = 3;
+              spinY = Math.min(5400, 3800 * skScale);
+              spinX = openSide * 1800;
+              flightTime = Math.min(flightTime, 0.32) * 0.72;
+              finalTargetX = openSide * (HALF_W * 0.68);
+              finalTargetY = -HALF_L + 0.36;
+              b.skillPowerPenalty = 0.38 + meta.skillLv * 0.04;
+              showSkillVFX('flebrun', '近台摆速 (持续3回合)');
+            } else if (rg.charId === 'linshidong') {
+              if (!isForehand) {
+                // 林诗栋 · 反手爆抽 (explosive backhand cannon!)
+                spinY = Math.min(6400, 5400 * skScale);
+                spinX = openSide * 2500;
+                flightTime = Math.min(flightTime, 0.34) * 0.71;
+                finalTargetX = openSide * (HALF_W * 0.72);
+                finalTargetY = -HALF_L + 0.32;
+                b.skillPowerPenalty = 0.48 + meta.skillLv * 0.045;
+                showSkillVFX('linshidong', '反手爆抽');
+              } else {
+                // 林诗栋 · 精准格挡 (instant iron-wall counter-block + 2-hit +45% shield!)
+                rg.blockBuffHits = 2;
+                spinY = Math.min(4800, 3200 * skScale);
+                spinX = 0;
+                flightTime = Math.min(flightTime, 0.36) * 0.78;
+                finalTargetX = openSide * (HALF_W * 0.66);
+                finalTargetY = -HALF_L + 0.42;
+                b.skillPowerPenalty = 0.42 + meta.skillLv * 0.045;
+                showSkillVFX('linshidong', '精准格挡 (护盾+2)');
+              }
             }
+          } else if (rg.rapidBuffRounds > 0) {
+            // Active F·勒布伦 近台摆速 buff across 3 rounds!
+            isSkillCast = true;
+            clearBonus = 0.085;
+            const openSide = state.ai.x > 0 ? -1 : 1;
+            spinY = Math.max(spinY, 3400);
+            flightTime = Math.min(flightTime, 0.33) * 0.76;
+            finalTargetX = openSide * (HALF_W * 0.64);
+            finalTargetY = -HALF_L + 0.38;
+            b.skillPowerPenalty = 0.34 + meta.skillLv * 0.035;
           } else {
+            if (rg.blockBuffHits > 0) rg.blockBuffHits--;
             addRogueEnergy(9.5);
           }
         } else if (olyHero) {
@@ -3060,21 +3039,34 @@
             clearBonus = 0.095;
             const isForehand = p.x >= 0;
             const openSide = state.ai.x > 0 ? -1 : 1;
-            const skName = isForehand ? olyHero.skillFore : olyHero.skillBack;
-            const heroPow = 0.36 + Math.max(0, (olyHero.rating - 80) / 19) * 0.16;
+            // Fix Wang Chuqin bug: during a rally ALWAYS use 倒地爆冲, NEVER 遮挡发球!
+            const skName = olyHero.archetype === 'wangchuqin'
+              ? '倒地爆冲'
+              : (isForehand ? olyHero.skillFore : olyHero.skillBack);
+            const heroPow = 0.38 + Math.max(0, (olyHero.rating - 80) / 19) * 0.16;
 
             if (olyHero.archetype === 'moregard' && !isForehand) {
               spinX = openSide * 5800; spinY = -3800; flightTime = 0.50;
               finalTargetX = openSide * (HALF_W * 0.70); finalTargetY = -HALF_L + 0.52;
+            } else if (olyHero.archetype === 'fanzhendong' && !isForehand) {
+              // True straight-line backhand!
+              spinX = 0; spinY = 4100; flightTime = 0.28;
+              finalTargetX = Math.max(-HALF_W + 0.24, Math.min(-HALF_W * 0.48, b.x));
+              finalTargetY = -HALF_L + 0.32;
             } else if (olyHero.archetype === 'fanzhendong' && isForehand) {
-              spinY = -5400; spinX = openSide * 2000; flightTime = 0.56;
-              finalTargetX = openSide * (HALF_W * 0.62); finalTargetY = -HALF_L + 0.55;
+              // 正手重炮!
+              spinY = 5600; spinX = openSide * 1500; flightTime = 0.27;
+              finalTargetX = openSide * (HALF_W * 0.70); finalTargetY = -HALF_L + 0.32;
+            } else if (olyHero.archetype === 'flebrun') {
+              rg.rapidBuffRounds = 3;
+              spinY = 3800; spinX = openSide * 1800; flightTime = 0.26;
+              finalTargetX = openSide * (HALF_W * 0.68); finalTargetY = -HALF_L + 0.36;
             } else if (olyHero.archetype === 'malong' && !isForehand) {
               spinX = openSide * 5000; spinY = 2400; flightTime = 0.34;
               finalTargetX = openSide * (HALF_W * 0.72); finalTargetY = -HALF_L + 0.45;
             } else {
-              spinY = 5000; spinX = openSide * (olyHero.archetype === 'spin' ? 4200 : 2200);
-              flightTime = Math.min(flightTime, 0.35) * 0.76;
+              spinY = 5200; spinX = openSide * (olyHero.archetype === 'spin' ? 4200 : 2200);
+              flightTime = Math.min(flightTime, 0.35) * 0.75;
               finalTargetX = openSide * (HALF_W * 0.70); finalTargetY = -HALF_L + 0.34;
             }
             b.skillPowerPenalty = heroPow;
@@ -3087,6 +3079,15 @@
               els.skillBanner.style.opacity = '0';
               els.skillEdgeGlow.style.opacity = '0';
             }, 1050);
+          } else if (rg.rapidBuffRounds > 0) {
+            isSkillCast = true;
+            clearBonus = 0.085;
+            const openSide = state.ai.x > 0 ? -1 : 1;
+            spinY = Math.max(spinY, 3400);
+            flightTime = Math.min(flightTime, 0.33) * 0.76;
+            finalTargetX = openSide * (HALF_W * 0.64);
+            finalTargetY = -HALF_L + 0.38;
+            b.skillPowerPenalty = 0.34;
           } else {
             state.olympic.energy = Math.min(100, state.olympic.energy + 12.5);
           }
@@ -3440,15 +3441,15 @@
                 }
               } else if (oppName === '樊振东') {
                 if (oppForehand) {
-                  spinY = -5100; spinX = openSide * 1900;
-                  flightTime = 0.56 * paceMult;
-                  targetX = openSide * (HALF_W * 0.62);
-                  targetY = HALF_L - 0.54;
-                  showOpponentSkillVFX('樊振东', '正手削球', 'rgba(56, 189, 248, 0.78)');
-                } else {
-                  spinX = 0; spinY = 3900;
+                  spinY = 5500; spinX = openSide * 1500;
                   flightTime = 0.32 * paceMult;
                   targetX = openSide * (HALF_W * 0.70);
+                  targetY = HALF_L - 0.34;
+                  showOpponentSkillVFX('樊振东', '正手重炮', 'rgba(56, 189, 248, 0.78)');
+                } else {
+                  spinX = 0; spinY = 4000;
+                  flightTime = 0.32 * paceMult;
+                  targetX = Math.min(HALF_W - 0.24, Math.max(HALF_W * 0.48, b.x));
                   targetY = HALF_L - 0.34;
                   showOpponentSkillVFX('樊振东', '反手变直线', 'rgba(56, 189, 248, 0.78)');
                 }
@@ -3532,6 +3533,7 @@
 
       function awardPoint(winner, reason) {
         if (state.phase !== 'rally') return;
+        if (state.rogue.rapidBuffRounds > 0) state.rogue.rapidBuffRounds = Math.max(0, state.rogue.rapidBuffRounds - 1);
         state.phase = 'point_over';
         state.pointTimer = 1.25;
 
@@ -4718,17 +4720,9 @@
         els.rogueShopModal.classList.add('hidden');
         startRogueStage();
       });
-      els.btnP2PHost.addEventListener('click', () => {
-        sfx.init();
-        ensureWS(() => sendP2P({ t: 'create_room' }));
-      });
+      els.btnP2PHost.addEventListener('click', () => { sfx.init(); ensureWS(() => sendP2P({ t: 'create_room' })); });
       els.btnCopyOffer.addEventListener('click', () => copyTextSafe(p2p.roomCode, els.btnCopyOffer));
-      els.btnWsJoin.addEventListener('click', () => {
-        sfx.init();
-        const code = els.wsRoomInput.value.trim();
-        if (!code) { setP2PMessage('请先输入 4 位房间号', true); return; }
-        ensureWS(() => sendP2P({ t: 'join_room', code }));
-      });
+      els.btnWsJoin.addEventListener('click', () => { sfx.init(); const code = els.wsRoomInput.value.trim(); if (!code) { setP2PMessage('请先输入 4 位房间号', true); return; } ensureWS(() => sendP2P({ t: 'join_room', code })); });
 
       // Stroke mode buttons: use pointerdown for zero-latency multi-touch switching while holding paddle
       document.querySelectorAll('.stroke-btn').forEach(btn => {
