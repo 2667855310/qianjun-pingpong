@@ -844,12 +844,23 @@
       };
 
       const ROGUE_SHOP_CATALOG = [
-        { id: 'blade_long5', name: '龙五特制底板', desc: '球速 +18%，旋转 +15%', cost: 180, apply: (rg) => { rg.speedBonus += 0.18; rg.spinBonus += 0.15; } },
-        { id: 'rubber_h3',   name: '狂飙蓝海绵胶皮', desc: '旋转 +35%，能量获取 +20%', cost: 210, apply: (rg) => { rg.spinBonus += 0.35; rg.energyGainMult += 0.20; } },
-        { id: 'blade_vis',   name: '蝴蝶王碳素底板', desc: '球速 +28%，接球面积 +12%', cost: 240, apply: (rg) => { rg.speedBonus += 0.28; rg.areaBonus += 0.12; } },
-        { id: 'rubber_d09c', name: 'D09C 粘弹胶皮', desc: '面积 +25%，旋转 +22%', cost: 220, apply: (rg) => { rg.areaBonus += 0.25; rg.spinBonus += 0.22; } },
-        { id: 'core_charge', name: '超级蓄能护腕', desc: '能量获取速度 +45%', cost: 190, apply: (rg) => { rg.energyGainMult += 0.45; } },
-        { id: 'medkit',      name: '队医急救喷雾', desc: '立即回复 50 点生命值', cost: 120, apply: (rg) => { rg.hp = Math.min(rg.maxHp, rg.hp + 50); } }
+        // 底板类 (Blades)
+        { id: 'blade_long5',  cat: '底板', name: '红双喜 狂飙龙五',       desc: '球速 +18%，旋转 +16%', cost: 210, apply: (rg) => { rg.speedBonus += 0.18; rg.spinBonus += 0.16; } },
+        { id: 'blade_vis',    cat: '底板', name: '蝴蝶 维斯卡利亚 (VIS)', desc: '球速 +26%，接球面积 +14%', cost: 250, apply: (rg) => { rg.speedBonus += 0.26; rg.areaBonus += 0.14; } },
+        { id: 'blade_cyber',  cat: '底板', name: '斯帝卡 六边形赛博',     desc: '旋转 +22%，接球面积 +22%', cost: 260, apply: (rg) => { rg.spinBonus += 0.22; rg.areaBonus += 0.22; } },
+        { id: 'blade_hari',   cat: '底板', name: '蝴蝶 超级张本 ALC',     desc: '球速 +32%，能量获取 +22%', cost: 290, apply: (rg) => { rg.speedBonus += 0.32; rg.energyGainMult += 0.22; } },
+        { id: 'blade_w968',   cat: '底板', name: '国队特制 W968',         desc: '球速 +28%，旋转 +28%，面积 +12%', cost: 360, apply: (rg) => { rg.speedBonus += 0.28; rg.spinBonus += 0.28; rg.areaBonus += 0.12; } },
+        { id: 'blade_szlc',   cat: '底板', name: '蝴蝶 樊振东 Super ZLC', desc: '球速 +36%，旋转 +24%，蓄能 +20%', cost: 380, apply: (rg) => { rg.speedBonus += 0.36; rg.spinBonus += 0.24; rg.energyGainMult += 0.20; } },
+        // 胶皮类 (Rubbers)
+        { id: 'rubber_m1',    cat: '胶皮', name: '多尼克 蓝火 M1',        desc: '球速 +24%，能量获取 +15%', cost: 190, apply: (rg) => { rg.speedBonus += 0.24; rg.energyGainMult += 0.15; } },
+        { id: 'rubber_r48',   cat: '胶皮', name: '岸度 锐煞 R48',         desc: '接球面积 +20%，球速 +18%', cost: 210, apply: (rg) => { rg.areaBonus += 0.20; rg.speedBonus += 0.18; } },
+        { id: 'rubber_h3',    cat: '胶皮', name: '国套 狂飙3 蓝海绵',     desc: '旋转 +36%，能量获取 +18%', cost: 220, apply: (rg) => { rg.spinBonus += 0.36; rg.energyGainMult += 0.18; } },
+        { id: 'rubber_t05',   cat: '胶皮', name: '蝴蝶 Tenergy 05',       desc: '球速 +22%，旋转 +24%', cost: 230, apply: (rg) => { rg.speedBonus += 0.22; rg.spinBonus += 0.24; } },
+        { id: 'rubber_d09c',  cat: '胶皮', name: '蝴蝶 Dignics 09C',      desc: '旋转 +26%，接球面积 +24%', cost: 240, apply: (rg) => { rg.spinBonus += 0.26; rg.areaBonus += 0.24; } },
+        { id: 'rubber_long',  cat: '胶皮', name: '玄学长胶怪胶',          desc: '旋转 +45%，接球面积 +18%', cost: 270, apply: (rg) => { rg.spinBonus += 0.45; rg.areaBonus += 0.18; } },
+        // 配件与补给
+        { id: 'core_charge',  cat: '配件', name: '超级蓄能护腕',          desc: '能量获取速度 +45%', cost: 200, apply: (rg) => { rg.energyGainMult += 0.45; } },
+        { id: 'medkit',       cat: '补给', name: '队医急救喷雾',          desc: '立即回复 50 点生命值', cost: 130, apply: (rg) => { rg.hp = Math.min(rg.maxHp, rg.hp + 50); } }
       ];
 
       const META_KEY = 'nailong_pingpong_meta_v1';
@@ -2112,7 +2123,8 @@
           const canAfford = rg.gold >= item.cost && !owned;
           const row = document.createElement('div');
           row.className = 'flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-900/90 border border-slate-800';
-          row.innerHTML = `<div><div class="text-xs sm:text-sm font-bold text-white">${item.name}</div><div class="text-[11px] text-slate-400">${item.desc}</div></div>`;
+          const catCls = item.cat === '底板' ? 'bg-orange-500/20 text-orange-300' : (item.cat === '胶皮' ? 'bg-purple-500/20 text-purple-300' : (item.cat === '配件' ? 'bg-sky-500/20 text-sky-300' : 'bg-emerald-500/20 text-emerald-300'));
+          row.innerHTML = `<div class="min-w-0"><div class="flex items-center gap-1.5"><span class="px-1.5 py-0.5 rounded text-[10px] font-bold shrink-0 ${catCls}">${item.cat || '装备'}</span><span class="text-xs sm:text-sm font-bold text-white truncate">${item.name}</span></div><div class="text-[11px] text-slate-400 mt-0.5">${item.desc}</div></div>`;
           const buyBtn = document.createElement('button');
           buyBtn.className = 'btn-pill px-3 py-1.5 rounded-lg text-xs font-extrabold shrink-0 ' + (owned ? 'bg-slate-800 text-emerald-400' : (canAfford ? 'bg-yellow-500 hover:bg-yellow-400 text-slate-950' : 'bg-slate-800 text-slate-500'));
           buyBtn.textContent = owned ? '已拥有' : `🪙 ${item.cost}`;
@@ -3735,7 +3747,7 @@
 
           if (playerWonStage) {
             const healAmt = (isBoss ? 35 : 20) + meta.charLv * 4;
-            const goldEarned = (isBoss ? 130 : 48) + rg.stage * 14;
+            const goldEarned = (isBoss ? 105 : 36) + rg.stage * 11;
             rg.hp = Math.min(rg.maxHp, rg.hp + healAmt);
             rg.gold += goldEarned;
             updateHUD();
