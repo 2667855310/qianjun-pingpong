@@ -5,19 +5,26 @@ const os = require('os');
 const { WebSocketServer } = require('ws');
 
 const PORT = process.env.PORT || 3000;
-const INDEX_PATH = path.join(__dirname, 'public', 'index.html');
+const QIANJUN_PATH = path.join(__dirname, 'public', 'index.html');
+const NAILONG_PATH = path.join(__dirname, 'public', 'nailong.html');
 
-// HTTP server serving the single-page game
 const server = http.createServer((req, res) => {
-  if (req.url === '/health') {
+  const urlPath = (req.url || '/').split('?')[0].toLowerCase();
+
+  if (urlPath === '/health') {
     res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
     res.end('OK');
     return;
   }
-  fs.readFile(INDEX_PATH, (err, data) => {
+
+  const targetFile = (urlPath === '/nailong' || urlPath === '/nailong/')
+    ? NAILONG_PATH
+    : QIANJUN_PATH;
+
+  fs.readFile(targetFile, (err, data) => {
     if (err) {
       res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
-      res.end('Failed to load index.html');
+      res.end('Failed to load game page');
       return;
     }
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
@@ -25,9 +32,9 @@ const server = http.createServer((req, res) => {
   });
 });
 
-// WebSocket 4-digit room relay server
+// Shared WebSocket 4-digit room relay
 const wss = new WebSocketServer({ server, path: '/ws' });
-const rooms = new Map(); // code -> { host: ws, guest: ws | null, createdAt }
+const rooms = new Map();
 
 function genRoomCode() {
   for (let i = 0; i < 100; i++) {
@@ -38,9 +45,7 @@ function genRoomCode() {
 }
 
 function sendJSON(ws, obj) {
-  if (ws && ws.readyState === 1) {
-    ws.send(JSON.stringify(obj));
-  }
+  if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj));
 }
 
 function cleanupSocket(ws) {
@@ -65,11 +70,7 @@ wss.on('connection', (ws) => {
 
   ws.on('message', (raw) => {
     let msg;
-    try {
-      msg = JSON.parse(raw.toString());
-    } catch {
-      return;
-    }
+    try { msg = JSON.parse(raw.toString()); } catch { return; }
 
     if (msg.t === 'create_room') {
       cleanupSocket(ws);
@@ -106,20 +107,16 @@ wss.on('connection', (ws) => {
       return;
     }
 
-    // Relay game state / input / events directly to peer in the same room
     const room = ws.roomCode ? rooms.get(ws.roomCode) : null;
     if (!room) return;
     const peer = ws.role === 'host' ? room.guest : room.host;
-    if (peer && peer.readyState === 1) {
-      peer.send(raw.toString());
-    }
+    if (peer && peer.readyState === 1) peer.send(raw.toString());
   });
 
   ws.on('close', () => cleanupSocket(ws));
   ws.on('error', () => cleanupSocket(ws));
 });
 
-// Keepalive heartbeat every 25s
 setInterval(() => {
   wss.clients.forEach((ws) => {
     if (!ws.isAlive) return ws.terminate();
@@ -140,10 +137,12 @@ function getLanIPs() {
 }
 
 server.listen(PORT, '0.0.0.0', () => {
-  console.log(`\n🏓 与钱军打乒乓球（联机版）已启动！`);
-  console.log(`   本机访问: http://localhost:${PORT}`);
+  console.log(`\n🏓 乒乓球双版本联机服务已启动！`);
+  console.log(`   钱军版: http://localhost:${PORT}/`);
+  console.log(`   奶龙版: http://localhost:${PORT}/nailong`);
   getLanIPs().forEach((ip) => {
-    console.log(`   局域网手机/好友访问: http://${ip}:${PORT}`);
+    console.log(`   局域网钱军版: http://${ip}:${PORT}/`);
+    console.log(`   局域网奶龙版: http://${ip}:${PORT}/nailong`);
   });
   console.log('');
 });
