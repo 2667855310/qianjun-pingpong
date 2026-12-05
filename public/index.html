@@ -1897,16 +1897,7 @@
       }
 
       function getOpponentDisplayName() {
-        const customOppObj = (state.gameMode === 'ai' && state.classicOppChar !== 'qianjun') ? ROGUE_CHARS[state.classicOppChar] : null;
-        if (customOppObj) {
-          ctx.fillStyle = '#1e293b';
-          ctx.fillRect(-headR, -headR, headR * 2, headR * 2);
-          ctx.font = `800 ${Math.max(10, Math.round(headR * 0.62))}px Inter, "PingFang SC", sans-serif`;
-          ctx.fillStyle = customOppObj.color;
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(customOppObj.name.slice(0, 2), 0, 1);
-        } else if (state.gameMode === 'olympic' && state.olympic.currentOpp) {
+        if (state.gameMode === 'olympic' && state.olympic.currentOpp) {
           return state.olympic.currentOpp.name;
         }
         if (state.gameMode === 'p2p') return '对手';
@@ -1951,17 +1942,17 @@
         const tier = st <= 5 ? 1 : (st <= 10 ? 2 : 3); // 3 distinct floors: 1-5, 6-10, 11-15
         const subStep = (st - 1) % 5; // 0..3 normal stages, 4 boss stage
 
-        // Clear separation across the 3 Dungeon Tiers (初始 / 中等 / 地狱)
+        // Significantly strengthened 3 Dungeon Tiers — Hell mode is a true white-knuckle boss rush!
         const dungeonBase = {
-          normal: { spd: 0.78, catchC: 0.86, catchE: 0.64, atk: 0.22, side: 0.18, spread: 0.48, corner: 0.15, spdPen: 0.036 },
-          medium: { spd: 0.92, catchC: 0.92, catchE: 0.74, atk: 0.40, side: 0.32, spread: 0.64, corner: 0.42, spdPen: 0.024 },
-          hell:   { spd: 1.07, catchC: 0.96, catchE: 0.83, atk: 0.60, side: 0.48, spread: 0.80, corner: 0.70, spdPen: 0.012 }
-        }[rg.dungeon] || { spd: 0.78, catchC: 0.86, catchE: 0.64, atk: 0.22, side: 0.18, spread: 0.48, corner: 0.15, spdPen: 0.036 };
+          normal: { spd: 0.94, catchC: 0.915, catchE: 0.73, atk: 0.36, side: 0.28, spread: 0.60, corner: 0.30, spdPen: 0.026, spinMult: 1.05 },
+          medium: { spd: 1.14, catchC: 0.955, catchE: 0.83, atk: 0.58, side: 0.46, spread: 0.76, corner: 0.60, spdPen: 0.014, spinMult: 1.24 },
+          hell:   { spd: 1.36, catchC: 0.985, catchE: 0.915, atk: 0.80, side: 0.68, spread: 0.92, corner: 0.88, spdPen: 0.004, spinMult: 1.48 }
+        }[rg.dungeon] || { spd: 0.94, catchC: 0.915, catchE: 0.73, atk: 0.36, side: 0.28, spread: 0.60, corner: 0.30, spdPen: 0.026, spinMult: 1.05 };
 
-        // Clear step-up across Floors (一阶段 / 二阶段 / 三阶段) + sharp Boss spike on 5 / 10 / 15
-        const floorSpd = (tier - 1) * 0.095 + subStep * 0.022 + (isBoss ? 0.11 : 0);
-        const floorCatchC = (tier - 1) * 0.035 + subStep * 0.008 + (isBoss ? 0.035 : 0);
-        const floorCatchE = (tier - 1) * 0.065 + subStep * 0.014 + (isBoss ? 0.065 : 0);
+        // Sharp step-up across Floors (一阶段 / 二阶段 / 三阶段) + massive Boss spike on 5 / 10 / 15
+        const floorSpd = (tier - 1) * 0.12 + subStep * 0.028 + (isBoss ? 0.14 : 0);
+        const floorCatchC = (tier - 1) * 0.028 + subStep * 0.006 + (isBoss ? 0.028 : 0);
+        const floorCatchE = (tier - 1) * 0.055 + subStep * 0.012 + (isBoss ? 0.055 : 0);
 
         const phaseLabel = isBoss
           ? (st === 15 ? '终极BOSS' : (st === 10 ? '二层BOSS' : '一层BOSS'))
@@ -1978,11 +1969,12 @@
           attackChance: Math.min(0.92, dungeonBase.atk + (tier - 1) * 0.12 + subStep * 0.02 + (isBoss ? 0.15 : 0)),
           chopChance: isBoss ? 0.14 : 0.20,
           sideSpinChance: Math.min(0.76, dungeonBase.side + (tier - 1) * 0.10 + (isBoss ? 0.14 : 0)),
-          returnSpeedScale: Math.min(1.36, dungeonBase.spd + floorSpd),
-          aimSpread: Math.min(0.96, dungeonBase.spread + (tier - 1) * 0.08 + (isBoss ? 0.08 : 0)),
-          cornerHuntChance: Math.min(0.92, dungeonBase.corner + (tier - 1) * 0.12 + (isBoss ? 0.18 : 0)),
-          catchCenter: Math.min(0.995, dungeonBase.catchC + floorCatchC),
-          catchEdge: Math.min(0.93, dungeonBase.catchE + floorCatchE),
+          returnSpeedScale: Math.min(1.72, dungeonBase.spd + floorSpd),
+          aimSpread: Math.min(0.97, dungeonBase.spread + (tier - 1) * 0.07 + (isBoss ? 0.07 : 0)),
+          cornerHuntChance: Math.min(0.96, dungeonBase.corner + (tier - 1) * 0.10 + (isBoss ? 0.14 : 0)),
+          catchCenter: Math.min(0.998, dungeonBase.catchC + floorCatchC),
+          catchEdge: Math.min(0.968, dungeonBase.catchE + floorCatchE),
+          rogueSpinMult: dungeonBase.spinMult + (tier - 1) * 0.08 + (isBoss ? 0.14 : 0),
           speedPenaltyFactor: dungeonBase.spdPen,
           missSpinThreshold: 4200 + st * 250
         };
@@ -2499,9 +2491,14 @@
         state.rogue.blockBuffHits = 0;
         state.oppRapidHits = 0;
         els.modal.classList.add('hidden');
+        els.rogueDraftModal.classList.add('hidden');
+        els.rogueShopModal.classList.add('hidden');
+        els.olympicBracketModal.classList.add('hidden');
+        els.modalStats.classList.add('hidden');
         setupServe();
         updateHUD();
-        showCallout('比赛开始！', `对手：钱军（${AI_PROFILES[state.difficulty].name}）`, 1300);
+        resizeCanvas();
+        showCallout('比赛开始！', `对手：${getOpponentDisplayName()}（${AI_PROFILES[state.difficulty].name}）`, 1300);
       }
 
       function computeCurrentServer() {
@@ -2519,7 +2516,6 @@
       function setupServe() {
         state.phase = 'serve';
         state.rallyCount = 0;
-        state.rogue.rapidBuffRounds = 0;
         state.oppRapidHits = 0;
         state.server = computeCurrentServer();
         const b = state.ball;
@@ -2723,8 +2719,11 @@
         }
 
         // Opponent Wang Chuqin auto-casts 遮挡发球 on his serve when energy is full!
-        if (state.gameMode === 'olympic' && state.olympic.currentOpp && state.olympic.currentOpp.name === '王楚钦' && state.olympic.oppEnergy >= 100) {
-          state.olympic.oppEnergy = 0;
+        const oppIsWcq = (state.gameMode === 'olympic' && state.olympic.currentOpp && state.olympic.currentOpp.name === '王楚钦' && state.olympic.oppEnergy >= 100)
+          || (state.gameMode === 'ai' && state.classicOppChar === 'wangchuqin' && state.classicOppEnergy >= 100);
+        if (oppIsWcq) {
+          if (state.gameMode === 'olympic') state.olympic.oppEnergy = 0;
+          else state.classicOppEnergy = 0;
           state.rogue.hiddenBallTimer = 0.44;
           spinX = (Math.random() < 0.5 ? -1 : 1) * 4200;
           spinY = -2700;
@@ -2733,11 +2732,13 @@
           spawnHitParticles(b.x, b.y, b.z, '#fb7185');
         }
 
-        const flightTime = 0.68;
-        b.vx = (targetX - b.x) / flightTime - (MAGNUS_SIDE * spinX * Math.abs(vy) * flightTime * 0.45);
-        b.vy = vy;
-        // Reliable net clearance on AI serves across all tiers
-        b.vz = -1.56;
+        // Use exact 8-iteration closed-loop 2-bounce serve solver for AI too (zero repeated net faults!)
+        const safeTargetX = Math.max(-HALF_W + 0.28, Math.min(HALF_W - 0.28, targetX));
+        const safeTargetY = HALF_L - (0.38 + Math.random() * 0.24);
+        const aiServeShot = computeExactServeShot(b.x, b.y, b.z, safeTargetX, safeTargetY, vy, -1.58, spinX, spinY);
+        b.vx = aiServeShot.vx;
+        b.vy = aiServeShot.vy;
+        b.vz = aiServeShot.vz;
         b.spinX = spinX;
         b.spinY = spinY;
 
@@ -2819,12 +2820,13 @@
             }
 
             if (sz <= BALL_R && svz < 0) {
-              if (!ownBounced && sy > 0) {
+              const onServerSide = (fromY > 0) ? (sy > 0) : (sy < 0);
+              if (!ownBounced && onServerSide) {
                 ownBounced = true;
                 sz = BALL_R;
                 const restitution = 0.82 - Math.max(-0.08, Math.min(0.08, sSpinY * 0.00002));
                 svz = Math.max(1.2, Math.abs(svz) * restitution);
-                const dirY = Math.sign(svy) || -1;
+                const dirY = Math.sign(svy) || (fromY > 0 ? -1 : 1);
                 svy += dirY * (sSpinY * BOUNCE_TOP_KICK);
                 if (Math.sign(svy) !== dirY) svy = dirY * 0.55;
                 svx += sSpinX * BOUNCE_SIDE_KICK;
@@ -3069,7 +3071,7 @@
               }
             } else if (rg.charId === 'flebrun') {
               // F·勒布伦 · 近台摆速 (activates 3-round rapid-fire speed mode!)
-              rg.rapidBuffRounds = 2;
+              rg.rapidBuffRounds = 3;
               spinY = Math.min(5400, 3800 * skScale);
               spinX = openSide * 1800;
               flightTime = Math.min(flightTime, 0.32) * 0.72;
@@ -3141,7 +3143,7 @@
               spinY = 5600; spinX = openSide * 1500; flightTime = 0.27;
               finalTargetX = openSide * (HALF_W * 0.70); finalTargetY = -HALF_L + 0.32;
             } else if (olyHero.archetype === 'flebrun') {
-              rg.rapidBuffRounds = 2;
+              rg.rapidBuffRounds = 3;
               spinY = 3800; spinX = openSide * 1800; flightTime = 0.26;
               finalTargetX = openSide * (HALF_W * 0.68); finalTargetY = -HALF_L + 0.36;
             } else if (olyHero.archetype === 'malong' && !isForehand) {
@@ -3195,7 +3197,7 @@
               if (isForehand) { spinY = 4600; spinX = openSide * 3000; flightTime = 0.27; finalTargetX = openSide * (HALF_W * 0.74); finalTargetY = -HALF_L + 0.34; showSkillVFX('moregard', '大逼兜正手'); }
               else { spinX = openSide * 5800; spinY = -3800; flightTime = 0.50; finalTargetX = openSide * (HALF_W * 0.70); finalTargetY = -HALF_L + 0.54; showSkillVFX('moregard', '抽象侧切'); }
             } else if (classicHeroId === 'flebrun') {
-              rg.rapidBuffRounds = 2; spinY = 3800; spinX = openSide * 1800; flightTime = 0.26; finalTargetX = openSide * (HALF_W * 0.68); finalTargetY = -HALF_L + 0.36; b.skillPowerPenalty = 0.38; showSkillVFX('flebrun', '近台摆速 (3回合)');
+              rg.rapidBuffRounds = 3; spinY = 3800; spinX = openSide * 1800; flightTime = 0.26; finalTargetX = openSide * (HALF_W * 0.68); finalTargetY = -HALF_L + 0.36; b.skillPowerPenalty = 0.38; showSkillVFX('flebrun', '近台摆速 (3回合)');
             } else if (classicHeroId === 'linshidong') {
               if (!isForehand) { spinY = 5400; spinX = openSide * 2500; flightTime = 0.26; finalTargetX = openSide * (HALF_W * 0.72); finalTargetY = -HALF_L + 0.32; showSkillVFX('linshidong', '反手爆抽'); }
               else { rg.blockBuffHits = 2; spinY = 3200; spinX = 0; flightTime = 0.29; finalTargetX = openSide * (HALF_W * 0.66); finalTargetY = -HALF_L + 0.42; showSkillVFX('linshidong', '精准格挡 (护盾+2)'); }
@@ -3274,7 +3276,11 @@
         const ballSpd = Math.hypot(b.vx, b.vy);
         const speedPenalty = Math.max(0, Math.min(0.10, (ballSpd - 5.8) * spdFactor));
         const netCordPenalty = isNetCord ? 0.035 : 0;
-        const skillPenalty = (state.gameMode !== 'p2p') ? (b.skillPowerPenalty || 0) : 0;
+        let skillPenalty = (state.gameMode !== 'p2p') ? (b.skillPowerPenalty || 0) : 0;
+        if (state.gameMode === 'rogue' && skillPenalty > 0) {
+          if (state.rogue.dungeon === 'hell') skillPenalty *= 0.68;
+          else if (state.rogue.stage % 5 === 0) skillPenalty *= 0.80;
+        }
         const minFloor = skillPenalty > 0 ? 0.14 : 0.35;
 
         const finalCatchProb = Math.max(minFloor, Math.min(0.995, baseCatchProb - speedPenalty - netCordPenalty - skillPenalty));
@@ -3517,9 +3523,13 @@
             if (state.olympic.currentOpp && state.olympic.currentOpp.rating >= 92) {
               targetX = openSide * (HALF_W * (0.62 + Math.random() * 0.28));
             }
-          } else if (isBoss || state.rogue.dungeon === 'hell') {
-            spinY = spinY > 0 ? Math.min(4500, spinY * 1.15) : spinY;
-            spinX = spinX !== 0 ? Math.max(-3800, Math.min(3800, spinX * 1.15)) : spinX;
+          } else if (state.gameMode === 'rogue') {
+            const rsm = prof.rogueSpinMult || 1.1;
+            spinY = spinY >= 0 ? Math.min(5400, spinY * rsm) : Math.max(-4600, spinY * rsm);
+            spinX = spinX !== 0 ? Math.max(-4800, Math.min(4800, spinX * rsm)) : spinX;
+            if (state.rogue.dungeon === 'hell' || isBoss) {
+              targetX = openSide * (HALF_W * (0.62 + Math.random() * 0.28));
+            }
           }
         } else if (state.gameMode !== 'rogue' && state.difficulty === 'hard' && Math.random() < 0.88) {
           const openSide = state.player.x > 0 ? -1 : 1;
@@ -3610,7 +3620,7 @@
                   showOpponentSkillVFX('莫雷高德', '抽象侧切', 'rgba(34, 211, 238, 0.78)');
                 }
               } else if (oppName === 'F·勒布伦') {
-                state.oppRapidHits = 2;
+                state.oppRapidHits = 3;
                 spinY = 3800; spinX = openSide * 1800;
                 flightTime = 0.32 * paceMult;
                 targetX = openSide * (HALF_W * 0.68);
@@ -3662,6 +3672,7 @@
         spawnHitParticles(b.x, b.y, b.z, classifySpin(spinX, spinY).color);
         if (state.gameMode === 'rogue') addRogueEnergy(4.5);
         else if (state.gameMode === 'olympic' && state.olympic.teamMode === 'history') state.olympic.energy = Math.min(100, state.olympic.energy + 5.5);
+        else if (state.gameMode === 'ai' && state.classicPlayerChar !== 'none') state.classicEnergy = Math.min(100, state.classicEnergy + 5.5);
 
         // Random Qian Jun rally trash-talk / battle cries
         if (Math.random() < 0.42) {
@@ -3792,20 +3803,22 @@
       }
 
       function showMatchOverModal(playerWon) {
-        els.modalTitle.textContent = playerWon ? '恭喜击败钱军！🏆' : '惜败钱军，再来一局！';
+        const oppN = getOpponentDisplayName();
+        els.modalTitle.textContent = playerWon ? `恭喜击败${oppN}！🏆` : `惜败${oppN}，再来一局！`;
         els.modalSubtitle.textContent = playerWon
-          ? `你成功击败了钱军（${AI_PROFILES[state.difficulty].name}）`
-          : `钱军（${AI_PROFILES[state.difficulty].name}）赢得了本场比赛`;
+          ? `你成功击败了${oppN}（${AI_PROFILES[state.difficulty].name}）`
+          : `${oppN}（${AI_PROFILES[state.difficulty].name}）赢得了本场比赛`;
         els.modalStats.classList.remove('hidden');
         els.modalGuide.classList.add('hidden');
-        els.modalDiffSection.classList.remove('hidden');
+        els.modalDiffSection.classList.toggle('hidden', state.gameMode !== 'ai');
         els.btnModalResume.classList.add('hidden');
+        els.btnModalPrimary.classList.remove('hidden');
         els.btnModalPrimary.textContent = '再来一局';
 
         if (state.matchFormat === 3) {
-          els.statScore.textContent = `你 ${state.setsPlayer} : ${state.setsAI} 钱军`;
+          els.statScore.textContent = `你 ${state.setsPlayer} : ${state.setsAI} ${oppN}`;
         } else {
-          els.statScore.textContent = `你 ${state.scorePlayer} : ${state.scoreAI} 钱军`;
+          els.statScore.textContent = `你 ${state.scorePlayer} : ${state.scoreAI} ${oppN}`;
         }
         els.statRally.textContent = `${state.maxRally} 拍`;
         els.statRpm.textContent = `${state.maxSpinRpm}`;
@@ -4403,7 +4416,16 @@
         ctx.closePath();
         ctx.save();
         ctx.clip();
-        if (state.gameMode === 'olympic' && state.olympic.currentOpp) {
+        const customOppObj = (state.gameMode === 'ai' && state.classicOppChar !== 'qianjun') ? ROGUE_CHARS[state.classicOppChar] : null;
+        if (customOppObj) {
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(-headR, -headR, headR * 2, headR * 2);
+          ctx.font = `800 ${Math.max(10, Math.round(headR * 0.62))}px Inter, "PingFang SC", sans-serif`;
+          ctx.fillStyle = customOppObj.color;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(customOppObj.name.slice(0, 2), 0, 1);
+        } else if (state.gameMode === 'olympic' && state.olympic.currentOpp) {
           ctx.fillStyle = '#1e293b';
           ctx.fillRect(-headR, -headR, headR * 2, headR * 2);
           ctx.font = `800 ${Math.max(10, Math.round(headR * 0.68))}px Inter, sans-serif`;
@@ -4543,14 +4565,15 @@
         const isPenhold = (isPlayer && ((state.gameMode === 'rogue' && state.rogue.charId === 'flebrun') || (state.gameMode === 'ai' && state.classicPlayerChar === 'flebrun') || (state.gameMode === 'olympic' && state.olympic.playerHero && state.olympic.playerHero.name === 'F·勒布伦')))
           || (!isPlayer && ((state.gameMode === 'olympic' && state.olympic.currentOpp && state.olympic.currentOpp.name === 'F·勒布伦') || (state.gameMode === 'ai' && state.classicOppChar === 'flebrun')));
 
-        // Wooden handle (Penhold 直板 has iconic shorter, thicker stubby handle + cork grip collar!)
+        // Wooden handle: Shakehand (横板) handle points toward player; Penhold (直板) handle points UP & blade hangs DOWN!
         ctx.fillStyle = isPenhold ? '#d4a36a' : '#c2864b';
         ctx.strokeStyle = '#7c4d21';
         ctx.lineWidth = 1.5;
         const handleDir = isPlayer ? 1 : -1;
         ctx.beginPath();
         if (isPenhold) {
-          ctx.roundRect(-radX * 0.28, handleDir * radY * 0.72, radX * 0.56, handleDir * radY * 0.50, 5);
+          // Handle pointing UP (-Y), short & sturdy penhold grip
+          ctx.roundRect(-radX * 0.28, -radY * 1.24, radX * 0.56, radY * 0.54, 5);
         } else {
           ctx.roundRect(-radX * 0.22, handleDir * radY * 0.65, radX * 0.44, handleDir * radY * 0.85, 4);
         }
@@ -4577,18 +4600,18 @@
           }
           ctx.closePath();
         } else if (isPenhold) {
-          // Slightly elongated teardrop penhold blade shape
-          ctx.ellipse(0, -handleDir * radY * 0.06, radX * 0.94, radY * 1.06, 0, 0, Math.PI * 2);
+          // Blade hangs DOWN (+Y) below the upward handle
+          ctx.ellipse(0, radY * 0.10, radX * 0.94, radY * 1.04, 0, 0, Math.PI * 2);
         } else {
           ctx.ellipse(0, 0, radX, radY, 0, 0, Math.PI * 2);
         }
         ctx.fill();
 
-        // Penhold 直板 signature wooden neck gap (留白木柄贴指区)
+        // Penhold 直板 signature wooden neck gap (留白贴指区 at top of blade, right under upward handle)
         if (isPenhold) {
           ctx.fillStyle = '#e6c396';
           ctx.beginPath();
-          ctx.roundRect(-radX * 0.34, handleDir * radY * 0.54, radX * 0.68, handleDir * radY * 0.26, 3);
+          ctx.roundRect(-radX * 0.34, -radY * 0.82, radX * 0.68, radY * 0.26, 3);
           ctx.fill();
         }
 
@@ -4830,6 +4853,7 @@
         els.modalRogueSection.classList.toggle('hidden', !isRogue);
         els.modalOlympicSection.classList.toggle('hidden', !isOly);
         els.modalGuide.classList.toggle('hidden', !isAI);
+        els.modalStats.classList.add('hidden');
         els.btnModalPrimary.classList.toggle('hidden', isP2P && !state.p2pConnected);
         els.btnModalPrimary.textContent = isRogue ? '开始肉鸽闯关' : (isOly ? '出征奥运会' : '开始比赛');
         if (!isP2P) closeP2P();
