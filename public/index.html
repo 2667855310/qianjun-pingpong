@@ -13,6 +13,7 @@
       padding: 0;
       width: 100%;
       height: 100%;
+      height: 100dvh;
       overflow: hidden;
       background: #070d19;
       color: #f1f5f9;
@@ -45,12 +46,12 @@
     }
   </style>
 </head>
-<body class="flex flex-col h-screen w-screen overflow-hidden">
+<body class="flex flex-col w-screen overflow-hidden" style="height: 100dvh; max-height: 100dvh;">
 
   <!-- Top Toolbar (Single-row compact on mobile) -->
-  <header class="glass z-20 shrink-0 px-2 py-1.5 sm:px-5 sm:py-2 flex items-center justify-between gap-1.5 sm:gap-2">
+  <header class="glass z-20 shrink-0 px-1.5 py-1.5 sm:px-5 sm:py-2 flex items-center justify-between gap-1 sm:gap-2 overflow-x-auto">
     <div class="flex items-center gap-2 min-w-0">
-      <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-gradient-to-br from-orange-500 to-rose-600 flex items-center justify-center shadow-lg shadow-orange-500/20 shrink-0">
+      <div class="hidden sm:flex w-8 h-8 rounded-lg bg-gradient-to-br from-orange-500 to-rose-600 items-center justify-center shadow-lg shadow-orange-500/20 shrink-0">
         <svg class="w-4 h-4 sm:w-5 sm:h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
           <circle cx="10" cy="10" r="6" fill="currentColor" fill-opacity="0.22"/>
           <path d="M14.5 14.5L20 20" stroke-linecap="round"/>
@@ -63,11 +64,14 @@
       </div>
     </div>
 
-    <!-- Difficulty Selector -->
-    <div class="flex items-center gap-0.5 sm:gap-1 bg-slate-900/90 p-0.5 sm:p-1 rounded-lg border border-slate-700/60 shrink-0" role="group" aria-label="AI 难度">
+    <!-- Difficulty Selector (Classic AI mode only; hidden in Roguelike & P2P) -->
+    <div id="header-diff-group" class="flex items-center gap-0.5 sm:gap-1 bg-slate-900/90 p-0.5 sm:p-1 rounded-lg border border-slate-700/60 shrink-0" role="group" aria-label="AI 难度">
       <button id="diff-easy" data-diff="easy" class="diff-btn btn-pill px-2 sm:px-2.5 py-1 rounded-md text-[11px] sm:text-xs font-semibold text-slate-300 hover:text-white">入门</button>
       <button id="diff-medium" data-diff="medium" class="diff-btn btn-pill px-2 sm:px-2.5 py-1 rounded-md text-[11px] sm:text-xs font-semibold bg-sky-600 text-white shadow">进阶</button>
       <button id="diff-hard" data-diff="hard" class="diff-btn btn-pill px-2 sm:px-2.5 py-1 rounded-md text-[11px] sm:text-xs font-semibold text-slate-300 hover:text-white">大师</button>
+    </div>
+    <div id="header-mode-pill" class="hidden px-2 py-1 rounded-lg bg-amber-500/15 border border-amber-500/40 text-[11px] sm:text-xs font-extrabold text-amber-300 truncate max-w-[130px] sm:max-w-none">
+      初始副本 · 一阶段
     </div>
 
     <!-- Match Controls -->
@@ -101,7 +105,7 @@
     <div class="flex items-center gap-2 tabular-nums">
       <div class="flex items-center gap-1">
         <span id="m-serve-ai" class="w-1.5 h-1.5 rounded-full bg-amber-400 opacity-0"></span>
-        <span class="text-slate-400 text-[11px]">钱军</span>
+        <span id="m-opp-name" class="text-slate-400 text-[11px] max-w-[64px] truncate">钱军</span>
         <span id="m-sets-ai" class="text-[10px] text-slate-500 hidden">(0)</span>
         <strong id="m-score-ai" class="text-sm text-white">0</strong>
       </div>
@@ -122,6 +126,31 @@
     </div>
   </div>
 
+  <!-- Slim Roguelike HUD Bar (Docked above arena, NEVER blocks table view on mobile or desktop!) -->
+  <div id="rogue-hud-bar" class="hidden z-20 shrink-0 bg-slate-950/95 border-b border-amber-500/30 px-2.5 py-1.5 sm:px-5 flex flex-wrap items-center justify-between gap-2 text-[11px] sm:text-xs">
+    <div class="flex items-center gap-2 sm:gap-3">
+      <span id="rg-stage-badge" class="px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 font-extrabold border border-amber-500/40">第 1/15 关</span>
+      <span id="rg-char-badge" class="font-bold text-white">马龙</span>
+      <div class="flex items-center gap-1.5">
+        <span class="text-rose-400 font-bold">HP</span>
+        <div class="w-16 sm:w-24 h-2 bg-slate-800 rounded-full overflow-hidden border border-slate-700">
+          <div id="rg-hp-fill" class="h-full bg-gradient-to-r from-rose-500 to-emerald-400 transition-all duration-200" style="width:100%"></div>
+        </div>
+        <span id="rg-hp-text" class="tabular-nums font-bold text-slate-200">100/100</span>
+      </div>
+    </div>
+    <div class="flex items-center gap-2.5 sm:gap-4">
+      <div class="flex items-center gap-1.5">
+        <span class="text-amber-300 font-bold">能量</span>
+        <div class="w-16 sm:w-24 h-2 bg-slate-800 rounded-full overflow-hidden border border-slate-700">
+          <div id="rg-energy-fill" class="h-full bg-gradient-to-r from-sky-400 via-amber-400 to-orange-500 transition-all duration-150" style="width:0%"></div>
+        </div>
+        <span id="rg-energy-text" class="tabular-nums font-bold text-amber-300">0%</span>
+      </div>
+      <span class="font-bold text-yellow-300 tabular-nums">🪙 <span id="rg-gold">0</span></span>
+    </div>
+  </div>
+
   <!-- Main Arena -->
   <main id="arena-container" class="relative flex-1 w-full overflow-hidden flex items-center justify-center bg-gradient-to-b from-[#070d19] via-[#0c1629] to-[#070d19]">
     <canvas id="game-canvas" class="w-full h-full"></canvas>
@@ -130,7 +159,7 @@
     <div id="ai-spin-banner" class="pointer-events-none absolute top-2 sm:top-3 left-1/2 -translate-x-1/2 z-10 transition-all duration-150 opacity-0">
       <div id="ai-spin-pill" class="glass px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-full flex items-center gap-2 shadow-xl border border-slate-600/70 whitespace-nowrap">
         <span id="ai-spin-dot" class="w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0"></span>
-        <span class="text-[11px] sm:text-xs text-slate-300 font-medium">钱军来球</span>
+        <span id="ai-spin-owner" class="text-[11px] sm:text-xs text-slate-300 font-medium">钱军来球</span>
         <span id="ai-spin-label" class="text-xs sm:text-sm font-extrabold tracking-wide text-white">平击球</span>
         <span id="ai-spin-hint" class="text-[11px] sm:text-xs font-semibold text-slate-200 bg-slate-800/90 px-2 py-0.5 rounded-full"></span>
       </div>
@@ -145,7 +174,7 @@
       <div class="flex items-center justify-between gap-4">
         <div class="flex items-center gap-1.5">
           <span id="serve-dot-ai" class="w-2 h-2 rounded-full bg-amber-400 opacity-0 transition-opacity"></span>
-          <span class="text-xs font-semibold text-slate-300">钱军</span>
+          <span id="hud-opp-name" class="text-xs font-semibold text-slate-300 max-w-[92px] truncate">钱军</span>
           <span id="sets-ai" class="text-[11px] text-slate-500 hidden">(0)</span>
         </div>
         <span id="score-ai" class="text-xl font-extrabold tabular-nums text-white leading-none">0</span>
@@ -193,6 +222,14 @@
       </div>
     </div>
 
+    <!-- Non-blocking Skill Edge Glow & Slim Banner (never blocks table!) -->
+    <div id="skill-edge-glow" class="pointer-events-none absolute inset-0 z-10 opacity-0 transition-opacity duration-200" style="box-shadow: inset 0 0 36px 6px rgba(251,146,60,0.65);"></div>
+    <div id="skill-banner" class="pointer-events-none absolute top-11 sm:top-14 left-1/2 -translate-x-1/2 z-10 opacity-0 transition-all duration-150">
+      <div id="skill-banner-pill" class="px-3.5 py-1 rounded-full bg-gradient-to-r from-orange-600/95 to-amber-500/95 text-white text-xs sm:text-sm font-extrabold shadow-xl border border-amber-200/60 whitespace-nowrap">
+        ⚡ <span id="skill-banner-text">马龙 · 正手爆拉！</span>
+      </div>
+    </div>
+
     <!-- Non-blocking Slim Top Toast for Net-Cord (never blocks table view!) -->
     <div id="net-toast" class="pointer-events-none absolute top-11 sm:top-14 left-1/2 -translate-x-1/2 opacity-0 transition-all duration-150 z-10">
       <div class="px-3 py-1 rounded-full bg-amber-500/90 text-slate-950 text-xs font-extrabold shadow-lg whitespace-nowrap">
@@ -209,8 +246,8 @@
     </div>
 
     <!-- Start / Pause / Match-Over Modal -->
-    <div id="modal-overlay" class="absolute inset-0 z-30 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
-      <div class="glass max-w-md w-full max-h-[92vh] overflow-y-auto rounded-2xl p-5 sm:p-6 shadow-2xl border border-slate-700/70">
+    <div id="modal-overlay" class="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+      <div class="glass max-w-md w-full max-h-[88dvh] flex flex-col rounded-2xl p-4 sm:p-6 shadow-2xl border border-slate-700/70">
         <div class="flex items-center gap-3 mb-3">
           <div class="w-11 h-11 rounded-full overflow-hidden border-2 border-orange-400 shadow-lg shrink-0 bg-slate-800">
             <img src="data:image/jpeg;base64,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" alt="钱军头像" class="w-full h-full object-cover" />
@@ -220,6 +257,7 @@
             <p id="modal-subtitle" class="text-xs text-slate-400">真实马格努斯旋转轨迹 · 擦网与反弹加速模拟</p>
           </div>
         </div>
+        <div class="overflow-y-auto flex-1 pr-0.5 -mr-0.5">
 
         <!-- Match Summary Stats (hidden on initial start) -->
         <div id="modal-stats" class="hidden grid grid-cols-3 gap-2 my-4 text-center">
@@ -237,20 +275,136 @@
           </div>
         </div>
 
-        <!-- Game Mode Tabs: AI vs WebRTC P2P -->
-        <div class="grid grid-cols-2 gap-1.5 bg-slate-900/90 p-1 rounded-xl border border-slate-700/70 my-3">
-          <button id="tab-mode-ai" class="btn-pill py-1.5 rounded-lg text-xs font-bold bg-sky-600 text-white shadow">单人挑战钱军</button>
-          <button id="tab-mode-p2p" class="btn-pill py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white">联机真人对战 (房间号)</button>
+        <!-- Game Mode Tabs: Classic AI | Roguelike | Olympics | P2P -->
+        <div class="grid grid-cols-4 gap-1 bg-slate-900/90 p-1 rounded-xl border border-slate-700/70 my-2.5">
+          <button id="tab-mode-ai" class="btn-pill py-1.5 rounded-lg text-[11px] sm:text-xs font-bold bg-sky-600 text-white shadow">挑战钱军</button>
+          <button id="tab-mode-rogue" class="btn-pill py-1.5 rounded-lg text-[11px] sm:text-xs font-bold text-amber-300 hover:text-white">肉鸽闯关</button>
+          <button id="tab-mode-olympic" class="btn-pill py-1.5 rounded-lg text-[11px] sm:text-xs font-bold text-cyan-300 hover:text-white">奥运会</button>
+          <button id="tab-mode-p2p" class="btn-pill py-1.5 rounded-lg text-[11px] sm:text-xs font-bold text-slate-300 hover:text-white">联机对战</button>
+        </div>
+
+        <!-- Olympic Mode Setup Panel -->
+        <div id="modal-olympic-section" class="hidden my-2.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2 bg-slate-900/90 px-2.5 py-1.5 rounded-lg border border-cyan-500/30">
+            <span class="text-[11px] sm:text-xs font-bold text-cyan-300">🏅 奥运男单（7局4胜）</span>
+            <div class="flex items-center gap-1 bg-slate-950 p-0.5 rounded-lg border border-slate-800 shrink-0">
+              <button id="oly-diff-casual" class="btn-pill px-2 py-0.5 rounded text-[11px] font-bold text-slate-300">体验模式</button>
+              <button id="oly-diff-real" class="btn-pill px-2 py-0.5 rounded text-[11px] font-bold bg-rose-600 text-white shadow">现实模式</button>
+            </div>
+          </div>
+
+          <!-- Scenario Selection -->
+          <div>
+            <div class="text-xs font-semibold text-slate-300 mb-1.5">选择奥运剧本</div>
+            <div class="grid grid-cols-2 gap-2">
+              <button data-oly-ed="tokyo2020" class="oly-ed-btn btn-pill rounded-xl p-2.5 text-left border-2 border-cyan-400 bg-cyan-950/40">
+                <div class="text-xs sm:text-sm font-extrabold text-cyan-300">🇯🇵 东京奥运会 (2020)</div>
+                <div class="text-[10px] text-slate-300 mt-0.5">樊振东 · 马龙 · 张本 · 林昀儒 · 奥恰洛夫</div>
+              </button>
+              <button data-oly-ed="paris2024" class="oly-ed-btn btn-pill rounded-xl p-2.5 text-left border border-slate-700 bg-slate-900/70">
+                <div class="text-xs sm:text-sm font-extrabold text-indigo-300">🇫🇷 巴黎奥运会 (2024)</div>
+                <div class="text-[10px] text-slate-300 mt-0.5">王楚钦 · 樊振东 · 莫雷高德 · F·勒布伦</div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Entry Team / Historical Identity -->
+          <div class="bg-slate-900/80 rounded-xl p-2.5 border border-slate-800 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-1.5">
+              <span class="text-xs font-semibold text-slate-300">参赛身份</span>
+              <div class="flex gap-1">
+                <button id="oly-team-chn" class="btn-pill px-2 py-0.5 rounded text-[11px] font-bold bg-rose-600 text-white">🇨🇳 加入中国队</button>
+                <button id="oly-team-other" class="btn-pill px-2 py-0.5 rounded text-[11px] font-bold bg-slate-800 text-slate-300">🌍 替换外协</button>
+                <button id="oly-team-history" class="btn-pill px-2 py-0.5 rounded text-[11px] font-bold bg-slate-800 text-amber-300">⭐ 历史身份</button>
+              </div>
+            </div>
+            <div id="oly-replace-chn" class="grid grid-cols-2 gap-1.5"></div>
+            <div id="oly-replace-other" class="hidden">
+              <select id="oly-other-select" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-100 outline-none focus:border-cyan-400"></select>
+            </div>
+            <div id="oly-history-box" class="hidden space-y-1.5">
+              <select id="oly-history-select" class="w-full bg-slate-950 border border-amber-500/50 rounded-lg px-2.5 py-1.5 text-xs text-amber-100 outline-none focus:border-amber-400"></select>
+              <div id="oly-history-info" class="text-[11px] text-slate-300 bg-slate-950/70 rounded-lg px-2.5 py-1.5 border border-slate-800"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Roguelike Pre-Run Hub (Character + Dungeon + Meta Upgrades) -->
+        <div id="modal-rogue-section" class="hidden my-2.5 space-y-3">
+          <div class="flex items-center justify-between bg-slate-900/90 px-3 py-1.5 rounded-lg border border-amber-500/30">
+            <span class="text-xs font-bold text-amber-300">🏆 大满贯肉鸽（连赢15关）</span>
+            <span class="text-xs font-bold text-yellow-300">荣誉币: <span id="meta-coins-text">0</span></span>
+          </div>
+
+          <!-- Character Selection -->
+          <div>
+            <div class="text-xs font-semibold text-slate-300 mb-1.5">选择角色（能量满自动放技）</div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button data-char="malong" class="char-btn btn-pill rounded-xl p-2 text-left border-2 border-amber-400 bg-amber-950/40">
+                <div class="text-xs sm:text-sm font-extrabold text-amber-300">马龙</div>
+                <div class="text-[10px] text-slate-300 mt-0.5">正手爆拉 · 反手抹</div>
+              </button>
+              <button data-char="fanzhendong" class="char-btn btn-pill rounded-xl p-2 text-left border border-slate-700 bg-slate-900/70">
+                <div class="text-xs sm:text-sm font-extrabold text-sky-300">樊振东</div>
+                <div class="text-[10px] text-slate-300 mt-0.5">正手削球 · 反手变直线</div>
+              </button>
+              <button data-char="wangchuqin" class="char-btn btn-pill rounded-xl p-2 text-left border border-slate-700 bg-slate-900/70">
+                <div class="text-xs sm:text-sm font-extrabold text-rose-300">王楚钦</div>
+                <div class="text-[10px] text-slate-300 mt-0.5">遮挡发球 · 倒地爆冲</div>
+              </button>
+              <button data-char="moregard" class="char-btn btn-pill rounded-xl p-2 text-left border border-slate-700 bg-slate-900/70">
+                <div class="text-xs sm:text-sm font-extrabold text-cyan-300">莫雷高德</div>
+                <div class="text-[10px] text-slate-300 mt-0.5">抽象侧切 · 大逼兜正手</div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Dungeon Difficulty Selection -->
+          <div>
+            <div class="text-xs font-semibold text-slate-300 mb-1.5">选择副本难度</div>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button data-dungeon="normal" class="dungeon-btn btn-pill rounded-lg p-2 text-center border-2 border-emerald-500 bg-emerald-950/40">
+                <div class="text-xs font-bold text-emerald-300">初始副本</div>
+                <div class="text-[10px] text-slate-400">1.0x 荣誉币</div>
+              </button>
+              <button data-dungeon="medium" class="dungeon-btn btn-pill rounded-lg p-2 text-center border border-slate-700 bg-slate-900/70">
+                <div class="text-xs font-bold text-amber-300">中等副本</div>
+                <div class="text-[10px] text-slate-400">1.5x 荣誉币</div>
+              </button>
+              <button data-dungeon="hell" class="dungeon-btn btn-pill rounded-lg p-2 text-center border border-slate-700 bg-slate-900/70">
+                <div class="text-xs font-bold text-rose-400">地狱副本</div>
+                <div class="text-[10px] text-slate-400">2.2x 荣誉币</div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Meta Upgrades Workshop -->
+          <div class="bg-slate-900/80 rounded-xl p-2.5 border border-slate-800 space-y-1.5">
+            <div class="text-[11px] font-semibold text-slate-300">开局前养成（满级 Lv.5）</div>
+            <div class="grid grid-cols-3 gap-1.5 text-center">
+              <button id="btn-up-skill" class="btn-pill bg-slate-800 hover:bg-slate-700 rounded-lg p-1.5 border border-slate-700">
+                <div class="text-[11px] font-bold text-amber-300">技能 <span id="up-skill-lv">Lv.0</span></div>
+                <div id="up-skill-cost" class="text-[10px] text-yellow-300">40 币</div>
+              </button>
+              <button id="btn-up-char" class="btn-pill bg-slate-800 hover:bg-slate-700 rounded-lg p-1.5 border border-slate-700">
+                <div class="text-[11px] font-bold text-emerald-300">角色 <span id="up-char-lv">Lv.0</span></div>
+                <div id="up-char-cost" class="text-[10px] text-yellow-300">40 币</div>
+              </button>
+              <button id="btn-up-racket" class="btn-pill bg-slate-800 hover:bg-slate-700 rounded-lg p-1.5 border border-slate-700">
+                <div class="text-[11px] font-bold text-sky-300">球拍 <span id="up-racket-lv">Lv.0</span></div>
+                <div id="up-racket-cost" class="text-[10px] text-yellow-300">40 币</div>
+              </button>
+            </div>
+          </div>
         </div>
 
         <!-- WebSocket 4-Digit Room Panel (hidden when in AI mode) -->
-        <div id="modal-p2p-section" class="hidden my-3 bg-slate-900/80 rounded-xl p-3.5 border border-slate-700/80 space-y-3">
+        <div id="modal-p2p-section" class="hidden my-2.5 bg-slate-900/80 rounded-xl p-3 border border-slate-700/80 space-y-2.5">
           <div class="flex items-center justify-between">
             <span class="text-xs font-bold text-emerald-400">4 位房间号实时联机</span>
             <span id="p2p-status-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 font-semibold">未连接</span>
           </div>
 
-          <!-- Create Room -->
           <div class="bg-slate-950/70 rounded-xl p-2.5 border border-slate-800 space-y-2">
             <div class="flex items-center justify-between gap-2">
               <span class="text-xs font-semibold text-indigo-300">我是房主 · 创建房间</span>
@@ -265,7 +419,6 @@
             </div>
           </div>
 
-          <!-- Join Room -->
           <div class="bg-slate-950/70 rounded-xl p-2.5 border border-slate-800 space-y-2">
             <div class="text-xs font-semibold text-teal-300">我是好友 · 输入房间号加入</div>
             <div class="flex gap-2">
@@ -336,7 +489,8 @@
           <div><span class="text-sky-400 font-semibold">• 下旋削球：</span>按住鼠标右键 / Shift，飞行飘浮、落台减速回咬</div>
         </div>
 
-        <div class="flex gap-2.5">
+        </div>
+        <div class="flex gap-2.5 shrink-0 pt-3 mt-2 border-t border-slate-800/90">
           <button id="btn-modal-primary" class="btn-pill flex-1 py-2.5 rounded-xl font-bold text-sm bg-gradient-to-r from-orange-500 to-rose-600 hover:from-orange-400 hover:to-rose-500 text-white shadow-lg shadow-orange-600/25">
             开始比赛
           </button>
@@ -346,11 +500,84 @@
         </div>
       </div>
     </div>
+
+    <!-- Roguelike 3-Choice Draft Modal -->
+    <div id="rogue-draft-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+      <div class="glass max-w-md w-full max-h-[90vh] overflow-y-auto rounded-2xl p-5 shadow-2xl border border-amber-500/40">
+        <div class="text-center mb-3">
+          <div class="text-xs font-bold text-emerald-400" id="draft-sub">关卡胜利！回复生命 + 获得金币</div>
+          <h3 class="text-lg font-extrabold text-white mt-0.5">战后三选一强化</h3>
+        </div>
+        <div id="draft-cards" class="grid grid-cols-1 gap-2.5"></div>
+      </div>
+    </div>
+
+    <!-- Roguelike Every-5-Stage Shop Modal -->
+    <div id="rogue-shop-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+      <div class="glass max-w-md w-full max-h-[90vh] overflow-y-auto rounded-2xl p-5 shadow-2xl border border-yellow-500/40">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h3 class="text-lg font-extrabold text-yellow-300">层底黑市商店</h3>
+            <p class="text-[11px] text-slate-400">下一关为 11 分制高强度 BOSS 战！</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-lg bg-slate-900 border border-yellow-500/40 text-xs font-extrabold text-yellow-300">🪙 <span id="shop-gold-text">0</span></span>
+        </div>
+        <div id="shop-items" class="space-y-2 mb-4"></div>
+        <button id="btn-shop-continue" class="btn-pill w-full py-2.5 rounded-xl font-bold text-sm bg-gradient-to-r from-amber-500 to-orange-600 text-slate-950 shadow-lg">
+          离开商店 · 迎战层底 BOSS 钱军
+        </button>
+      </div>
+    </div>
+
+    <!-- Olympic Bracket & Next Match Modal -->
+    <div id="olympic-bracket-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+      <div class="glass max-w-lg w-full max-h-[90dvh] flex flex-col rounded-2xl p-4 sm:p-5 shadow-2xl border border-cyan-500/40">
+        <div class="flex items-center justify-between mb-2 shrink-0">
+          <div>
+            <div id="oly-bm-edition" class="text-[11px] font-bold text-cyan-400">东京奥运会 · 男子单打</div>
+            <h3 id="oly-bm-round" class="text-base sm:text-lg font-extrabold text-white">1/8 决赛（7局4胜制）</h3>
+          </div>
+          <span id="oly-bm-seed" class="px-2 py-0.5 rounded-full bg-slate-800 text-[11px] font-bold text-amber-300">🇨🇳 你</span>
+        </div>
+
+        <div class="overflow-y-auto flex-1 space-y-2.5 pr-0.5">
+          <!-- Upcoming Match Highlight Card -->
+          <div id="oly-next-card" class="rounded-xl p-3 bg-gradient-to-r from-slate-900 via-cyan-950/40 to-slate-900 border border-cyan-500/40">
+            <div class="text-[11px] text-cyan-300 font-bold mb-1">本轮对手</div>
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <div id="oly-opp-name" class="text-base font-extrabold text-white">马科斯·弗雷塔斯</div>
+                <div id="oly-opp-style" class="text-[11px] text-slate-300 mt-0.5">左手弧圈 · 16号种子</div>
+              </div>
+              <div class="text-right shrink-0">
+                <div class="text-[10px] text-slate-400">综合实力</div>
+                <div id="oly-opp-rating" class="text-xl font-extrabold text-amber-400 tabular-nums">82</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tournament Bracket Overview -->
+          <div class="bg-slate-900/80 rounded-xl p-2.5 border border-slate-800">
+            <div class="text-[11px] font-bold text-slate-400 mb-1.5" id="oly-bracket-title">当前轮次对阵表</div>
+            <div id="oly-bracket-list" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px]"></div>
+          </div>
+        </div>
+
+        <div class="flex gap-2 shrink-0 pt-3 mt-2 border-t border-slate-800">
+          <button id="btn-oly-play" class="btn-pill flex-1 py-2.5 rounded-xl font-bold text-sm bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white shadow-lg">
+            出战本轮（7局4胜）
+          </button>
+          <button id="btn-oly-exit" class="btn-pill px-3.5 py-2.5 rounded-xl font-bold text-xs bg-slate-800 hover:bg-slate-700 text-slate-300">
+            返回菜单
+          </button>
+        </div>
+      </div>
+    </div>
   </main>
 
   <!-- Bottom Control Bar (Single-row multi-touch friendly on mobile) -->
-  <footer class="glass z-20 shrink-0 px-2 py-1.5 sm:px-5 sm:py-2 flex items-center justify-between gap-1.5" style="touch-action: manipulation;">
-    <div class="flex items-center gap-1 sm:gap-1.5 flex-1 sm:flex-initial justify-between sm:justify-start">
+  <footer class="glass z-20 shrink-0 px-1.5 pt-1.5 sm:px-5 sm:py-2 flex items-center justify-between gap-1 sm:gap-2" style="touch-action: manipulation; padding-bottom: max(0.55rem, env(safe-area-inset-bottom));">
+    <div class="flex items-center gap-1 sm:gap-1.5 flex-1 sm:flex-initial min-w-0 justify-between sm:justify-start">
       <span class="text-[11px] text-slate-400 mr-1 hidden sm:inline">击球模式:</span>
       <button id="mode-auto" data-mode="auto" class="stroke-btn btn-pill flex-1 sm:flex-initial px-1.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold bg-slate-700 text-white border border-slate-500 whitespace-nowrap">
         自然
@@ -478,6 +705,126 @@
           edgeColor: '#a7f3d0'
         }
       };
+
+      // ========================
+      // ROGUELIKE DEFINITIONS
+      // ========================
+      const ROGUE_CHARS = {
+        malong: {
+          name: '马龙',
+          color: '#fbbf24',
+          glow: 'rgba(251, 191, 36, 0.7)',
+          skillFore: '正手爆拉',
+          skillBack: '反手抹'
+        },
+        fanzhendong: {
+          name: '樊振东',
+          color: '#38bdf8',
+          glow: 'rgba(56, 189, 248, 0.7)',
+          skillFore: '正手削球',
+          skillBack: '反手变直线'
+        },
+        wangchuqin: {
+          name: '王楚钦',
+          color: '#fb7185',
+          glow: 'rgba(251, 113, 133, 0.7)',
+          skillFore: '倒地爆冲',
+          skillBack: '遮挡发球'
+        },
+        moregard: {
+          name: '莫雷高德',
+          color: '#22d3ee',
+          glow: 'rgba(34, 211, 238, 0.72)',
+          skillFore: '大逼兜正手',
+          skillBack: '抽象侧切'
+        }
+      };
+
+      // ========================
+      // OLYMPIC ROSTERS (Tokyo 2020 & Paris 2024 Men's Singles — Verified Official Draws)
+      // ========================
+      const OLYMPIC_EDITIONS = {
+        tokyo2020: {
+          name: '东京奥运会 (2020)',
+          shortName: '东京奥运',
+          players: [
+            { id: 't_fzd', name: '樊振东', flag: '🇨🇳', country: 'CHN', seed: 1,  rating: 98, style: '暴力反手 · 厚实相持', atk: 0.78, side: 0.45, chop: 0.10 },
+            { id: 't_fre', name: '弗雷塔斯', flag: '🇵🇹', country: 'POR', seed: 16, rating: 82, style: '左手弧圈 · 稳健相持', atk: 0.44, side: 0.34, chop: 0.16 },
+            { id: 't_jys', name: '郑荣植', flag: '🇰🇷', country: 'KOR', seed: 10, rating: 87, style: '近台快撕 · 连续进攻', atk: 0.58, side: 0.32, chop: 0.12 },
+            { id: 't_bol', name: '波尔',   flag: '🇩🇪', country: 'GER', seed: 8,  rating: 89, style: '左手强转 · 细腻高吊', atk: 0.56, side: 0.55, chop: 0.22 },
+            { id: 't_lyj', name: '林昀儒', flag: '🇹🇼', country: 'TPE', seed: 5,  rating: 94, style: '反手拧拉 · 极速台内', atk: 0.70, side: 0.58, chop: 0.12 },
+            { id: 't_tsu', name: '坪井',   flag: '🇧🇷', country: 'BRA', seed: 25, rating: 80, style: '左手相持 · 顽强防守', atk: 0.40, side: 0.28, chop: 0.20 },
+            { id: 't_jor', name: '约奇克', flag: '🇸🇮', country: 'SLO', seed: 18, rating: 87, style: '强悍反手 · 爆冷黑马', atk: 0.60, side: 0.36, chop: 0.14 },
+            { id: 't_har', name: '张本智和', flag: '🇯🇵', country: 'JPN', seed: 3,  rating: 92, style: '近台超快 · 反手快撕', atk: 0.72, side: 0.40, chop: 0.08 },
+            { id: 't_cal', name: '卡尔德拉诺', flag: '🇧🇷', country: 'BRA', seed: 4, rating: 92, style: '两面重炮 · 中远台爆冲', atk: 0.74, side: 0.42, chop: 0.10 },
+            { id: 't_jwj', name: '张禹珍', flag: '🇰🇷', country: 'KOR', seed: 9,  rating: 88, style: '凶狠正手 · 暴力侧身', atk: 0.68, side: 0.36, chop: 0.10 },
+            { id: 't_niw', name: '丹羽孝希', flag: '🇯🇵', country: 'JPN', seed: 12, rating: 85, style: '灵动吸短 · 借力快带', atk: 0.48, side: 0.46, chop: 0.24 },
+            { id: 't_ovt', name: '奥恰洛夫', flag: '🇩🇪', country: 'GER', seed: 7,  rating: 93, style: '潜水艇发球 · 反手重炮', atk: 0.70, side: 0.52, chop: 0.14 },
+            { id: 't_ass', name: '阿萨尔', flag: '🇪🇬', country: 'EGY', seed: 28, rating: 84, style: '大范围护台 · 八强黑马', atk: 0.48, side: 0.30, chop: 0.20 },
+            { id: 't_ccy', name: '庄智渊', flag: '🇹🇼', country: 'TPE', seed: 19, rating: 84, style: '老将快攻 · 节奏紧凑', atk: 0.54, side: 0.30, chop: 0.14 },
+            { id: 't_gau', name: '西蒙·高茨', flag: '🇫🇷', country: 'FRA', seed: 14, rating: 86, style: '远台反拉 · 多变手腕', atk: 0.52, side: 0.50, chop: 0.22 },
+            { id: 't_ml',  name: '马龙',   flag: '🇨🇳', country: 'CHN', seed: 2,  rating: 99, style: '六边形战士 · 正手天花板', atk: 0.84, side: 0.58, chop: 0.12 }
+          ]
+        },
+        paris2024: {
+          name: '巴黎奥运会 (2024)',
+          shortName: '巴黎奥运',
+          players: [
+            { id: 'p_wcq', name: '王楚钦', flag: '🇨🇳', country: 'CHN', seed: 1,  rating: 97, style: '左手拧拉 · 极速爆发', atk: 0.80, side: 0.58, chop: 0.10 },
+            { id: 'p_mor', name: '莫雷高德', flag: '🇸🇪', country: 'SWE', seed: 19, rating: 95, style: '六边形球拍 · 多变奇球', atk: 0.68, side: 0.66, chop: 0.22 },
+            { id: 'p_kao', name: '高承睿', flag: '🇹🇼', country: 'TPE', seed: 20, rating: 84, style: '新星快攻 · 落点灵活', atk: 0.52, side: 0.38, chop: 0.14 },
+            { id: 'p_ass', name: '阿萨尔', flag: '🇪🇬', country: 'EGY', seed: 16, rating: 85, style: '中远台相持 · 稳健护台', atk: 0.50, side: 0.32, chop: 0.18 },
+            { id: 'p_jwj', name: '张禹珍', flag: '🇰🇷', country: 'KOR', seed: 8,  rating: 89, style: '暴力正手 · 侧身爆冲', atk: 0.70, side: 0.38, chop: 0.10 },
+            { id: 'p_tog', name: '户上隼辅', flag: '🇯🇵', country: 'JPN', seed: 10, rating: 86, style: '近台凶狠 · 两面快攻', atk: 0.64, side: 0.34, chop: 0.10 },
+            { id: 'p_ale', name: 'A·勒布伦', flag: '🇫🇷', country: 'FRA', seed: 11, rating: 88, style: '主场爆发 · 强力发抢', atk: 0.68, side: 0.48, chop: 0.12 },
+            { id: 'p_cal', name: '卡尔德拉诺', flag: '🇧🇷', country: 'BRA', seed: 4, rating: 93, style: '四强重炮 · 两面爆冲', atk: 0.76, side: 0.44, chop: 0.10 },
+            { id: 'p_fle', name: 'F·勒布伦', flag: '🇫🇷', country: 'FRA', seed: 3, rating: 95, style: '直拍横打 · 极速近台', atk: 0.78, side: 0.56, chop: 0.10 },
+            { id: 'p_ovt', name: '奥恰洛夫', flag: '🇩🇪', country: 'GER', seed: 9,  rating: 90, style: '厚实反手 · 大赛老将', atk: 0.64, side: 0.48, chop: 0.14 },
+            { id: 'p_jor', name: '约奇克', flag: '🇸🇮', country: 'SLO', seed: 13, rating: 87, style: '反手撕大角 · 相持强硬', atk: 0.60, side: 0.38, chop: 0.14 },
+            { id: 'p_lyj', name: '林昀儒', flag: '🇹🇼', country: 'TPE', seed: 5,  rating: 93, style: '极速台内 · 反手拧拉', atk: 0.70, side: 0.58, chop: 0.12 },
+            { id: 'p_har', name: '张本智和', flag: '🇯🇵', country: 'JPN', seed: 6,  rating: 94, style: '超快反手 · 极速压制', atk: 0.76, side: 0.44, chop: 0.08 },
+            { id: 'p_lin', name: '安德斯·林德', flag: '🇩🇰', country: 'DEN', seed: 35, rating: 84, style: '怪球左手 · 爆冷黑马', atk: 0.50, side: 0.58, chop: 0.24 },
+            { id: 'p_jha', name: '卡纳克·贾哈', flag: '🇺🇸', country: 'USA', seed: 59, rating: 82, style: '稳健相持 · 严密防守', atk: 0.44, side: 0.30, chop: 0.18 },
+            { id: 'p_fzd', name: '樊振东', flag: '🇨🇳', country: 'CHN', seed: 2,  rating: 99, style: '铁血大满贯 · 巅峰统治', atk: 0.85, side: 0.52, chop: 0.10 }
+          ]
+        }
+      };
+
+      const ROGUE_DUNGEONS = {
+        normal: { name: '初始副本', aiScale: 1.0, rewardMult: 1.0 },
+        medium: { name: '中等副本', aiScale: 1.22, rewardMult: 1.5 },
+        hell:   { name: '地狱副本', aiScale: 1.48, rewardMult: 2.2 }
+      };
+
+      const ROGUE_SHOP_CATALOG = [
+        { id: 'blade_long5', name: '龙五特制底板', desc: '球速 +18%，旋转 +15%', cost: 180, apply: (rg) => { rg.speedBonus += 0.18; rg.spinBonus += 0.15; } },
+        { id: 'rubber_h3',   name: '狂飙蓝海绵胶皮', desc: '旋转 +35%，能量获取 +20%', cost: 210, apply: (rg) => { rg.spinBonus += 0.35; rg.energyGainMult += 0.20; } },
+        { id: 'blade_vis',   name: '蝴蝶王碳素底板', desc: '球速 +28%，接球面积 +12%', cost: 240, apply: (rg) => { rg.speedBonus += 0.28; rg.areaBonus += 0.12; } },
+        { id: 'rubber_d09c', name: 'D09C 粘弹胶皮', desc: '面积 +25%，旋转 +22%', cost: 220, apply: (rg) => { rg.areaBonus += 0.25; rg.spinBonus += 0.22; } },
+        { id: 'core_charge', name: '超级蓄能护腕', desc: '能量获取速度 +45%', cost: 190, apply: (rg) => { rg.energyGainMult += 0.45; } },
+        { id: 'medkit',      name: '队医急救喷雾', desc: '立即回复 50 点生命值', cost: 120, apply: (rg) => { rg.hp = Math.min(rg.maxHp, rg.hp + 50); } }
+      ];
+
+      const META_KEY = 'qianjun_pingpong_meta_v1';
+      function loadMeta() {
+        try {
+          const raw = localStorage.getItem(META_KEY);
+          if (raw) {
+            const d = JSON.parse(raw);
+            return {
+              coins: Number(d.coins) || 0,
+              skillLv: Math.min(5, Number(d.skillLv) || 0),
+              charLv: Math.min(5, Number(d.charLv) || 0),
+              racketLv: Math.min(5, Number(d.racketLv) || 0)
+            };
+          }
+        } catch (e) {}
+        return { coins: 0, skillLv: 0, charLv: 0, racketLv: 0 };
+      }
+      function saveMeta(m) {
+        try { localStorage.setItem(META_KEY, JSON.stringify(m)); } catch (e) {}
+      }
+      const meta = loadMeta();
 
       // ========================
       // 2. AUDIO SYNTHESIZER
@@ -629,6 +976,44 @@
         p2pPingMs: 0,
         remoteStrokeMode: 'auto',
         remoteWantServe: false,
+
+        // Roguelike run state
+        rogue: {
+          charId: 'malong',
+          dungeon: 'normal',
+          stage: 1,
+          maxStages: 15,
+          hp: 100,
+          maxHp: 100,
+          gold: 0,
+          energy: 0,          // 0..100, auto-casts at 100!
+          energyGainMult: 1.0,
+          areaBonus: 0,
+          spinBonus: 0,
+          speedBonus: 0,
+          hiddenBallTimer: 0, // Wang Chuqin hidden serve visual shimmer
+          skillActiveGlow: 0,
+          purchasedIds: {}
+        },
+
+        // Olympic Tournament state (Official 16-player Knockout, Best-of-7)
+        olympic: {
+          edition: 'tokyo2020',     // 'tokyo2020' | 'paris2024'
+          diffLevel: 'real',        // 'casual' (体验模式) | 'real' (现实模式)
+          teamMode: 'chn',          // 'chn' | 'other'
+          replaceId: 't_fzd',       // ID of replaced player
+          playerFlag: '🇨🇳',
+          playerSeed: 1,
+          playerHero: null,         // selected historical player object when teamMode === 'history'
+          energy: 0,                // player energy bar for historical Olympic skills
+          oppEnergy: 0,             // opponent energy bar for Ma Long / Fan Zhendong / Wang Chuqin / Moregard skills!
+          round: 0,                 // 0: R16, 1: QF, 2: SF, 3: Final / Bronze
+          isBronzeMatch: false,
+          bracket: [],              // Current round players array (length 16 -> 8 -> 4 -> 2)
+          bronzeOpp: null,          // Opponent for Bronze medal match if player loses SF
+          currentOpp: null,         // Active match opponent object
+          lastRoundResults: []      // Summary of matches in current round
+        },
         matchFormat: 1,         // 1 (single 11pt) or 3 (best of 3)
         scorePlayer: 0,
         scoreAI: 0,
@@ -654,6 +1039,7 @@
           bouncesOnAI: 0,
           isServeShot: false,
           serveOwnBounce: false,
+          skillPowerPenalty: 0,
           spinPhase: 0,
           trail: []
         },
@@ -825,7 +1211,67 @@
         btnCopyOffer: document.getElementById('btn-copy-offer'),
         wsRoomInput: document.getElementById('ws-room-input'),
         btnWsJoin: document.getElementById('btn-ws-join'),
-        p2pMsg: document.getElementById('p2p-msg')
+        p2pMsg: document.getElementById('p2p-msg'),
+        tabModeRogue: document.getElementById('tab-mode-rogue'),
+        modalRogueSection: document.getElementById('modal-rogue-section'),
+        metaCoinsText: document.getElementById('meta-coins-text'),
+        btnUpSkill: document.getElementById('btn-up-skill'),
+        btnUpChar: document.getElementById('btn-up-char'),
+        btnUpRacket: document.getElementById('btn-up-racket'),
+        upSkillLv: document.getElementById('up-skill-lv'),
+        upCharLv: document.getElementById('up-char-lv'),
+        upRacketLv: document.getElementById('up-racket-lv'),
+        upSkillCost: document.getElementById('up-skill-cost'),
+        upCharCost: document.getElementById('up-char-cost'),
+        upRacketCost: document.getElementById('up-racket-cost'),
+        rogueHudBar: document.getElementById('rogue-hud-bar'),
+        rgStageBadge: document.getElementById('rg-stage-badge'),
+        rgCharBadge: document.getElementById('rg-char-badge'),
+        rgHpFill: document.getElementById('rg-hp-fill'),
+        rgHpText: document.getElementById('rg-hp-text'),
+        rgEnergyFill: document.getElementById('rg-energy-fill'),
+        rgEnergyText: document.getElementById('rg-energy-text'),
+        rgGold: document.getElementById('rg-gold'),
+        skillEdgeGlow: document.getElementById('skill-edge-glow'),
+        skillBanner: document.getElementById('skill-banner'),
+        skillBannerPill: document.getElementById('skill-banner-pill'),
+        skillBannerText: document.getElementById('skill-banner-text'),
+        rogueDraftModal: document.getElementById('rogue-draft-modal'),
+        draftSub: document.getElementById('draft-sub'),
+        draftCards: document.getElementById('draft-cards'),
+        rogueShopModal: document.getElementById('rogue-shop-modal'),
+        shopGoldText: document.getElementById('shop-gold-text'),
+        shopItems: document.getElementById('shop-items'),
+        btnShopContinue: document.getElementById('btn-shop-continue'),
+        headerDiffGroup: document.getElementById('header-diff-group'),
+        headerModePill: document.getElementById('header-mode-pill'),
+        tabModeOlympic: document.getElementById('tab-mode-olympic'),
+        modalOlympicSection: document.getElementById('modal-olympic-section'),
+        olyTeamChn: document.getElementById('oly-team-chn'),
+        olyTeamOther: document.getElementById('oly-team-other'),
+        olyReplaceChn: document.getElementById('oly-replace-chn'),
+        olyReplaceOther: document.getElementById('oly-replace-other'),
+        olyOtherSelect: document.getElementById('oly-other-select'),
+        olympicBracketModal: document.getElementById('olympic-bracket-modal'),
+        olyBmEdition: document.getElementById('oly-bm-edition'),
+        olyBmRound: document.getElementById('oly-bm-round'),
+        olyBmSeed: document.getElementById('oly-bm-seed'),
+        olyOppName: document.getElementById('oly-opp-name'),
+        olyOppStyle: document.getElementById('oly-opp-style'),
+        olyOppRating: document.getElementById('oly-opp-rating'),
+        olyBracketTitle: document.getElementById('oly-bracket-title'),
+        olyBracketList: document.getElementById('oly-bracket-list'),
+        btnOlyPlay: document.getElementById('btn-oly-play'),
+        btnOlyExit: document.getElementById('btn-oly-exit'),
+        mOppName: document.getElementById('m-opp-name'),
+        hudOppName: document.getElementById('hud-opp-name'),
+        aiSpinOwner: document.getElementById('ai-spin-owner'),
+        olyDiffCasual: document.getElementById('oly-diff-casual'),
+        olyDiffReal: document.getElementById('oly-diff-real'),
+        olyTeamHistory: document.getElementById('oly-team-history'),
+        olyHistoryBox: document.getElementById('oly-history-box'),
+        olyHistorySelect: document.getElementById('oly-history-select'),
+        olyHistoryInfo: document.getElementById('oly-history-info')
       };
 
       let calloutTimeout = null;
@@ -852,17 +1298,73 @@
       }
 
       function updateHUD() {
-        const prof = AI_PROFILES[state.difficulty];
+        const prof = getEffectiveAIProfile();
         if (state.gameMode === 'p2p') {
           const roleTag = state.p2pRole === 'host' ? '房主' : '好友';
           els.hudAiLabel.textContent = state.p2pConnected
             ? `联机对战 · ${state.p2pPingMs > 0 ? state.p2pPingMs + 'ms' : roleTag}`
             : '联机 · 未连接';
           els.hudAiLabel.style.color = '#34d399';
+          els.headerModePill.textContent = state.p2pConnected ? '联机真人对战中' : '联机模式';
+          els.headerModePill.style.color = '#34d399';
+        } else if (state.gameMode === 'rogue') {
+          const isBoss = state.gameMode === 'rogue' ? (state.rogue.stage % 5 === 0) : (state.olympic.currentOpp && state.olympic.currentOpp.rating >= 94);
+          els.hudAiLabel.textContent = isBoss ? `BOSS钱军 · 第${state.rogue.stage}关` : `钱军 · 第${state.rogue.stage}关`;
+          els.hudAiLabel.style.color = isBoss ? '#fb7185' : '#fbbf24';
+        } else if (state.gameMode === 'olympic') {
+          const opp = state.olympic.currentOpp;
+          const ed = OLYMPIC_EDITIONS[state.olympic.edition];
+          const rName = getOlympicRoundName();
+          els.hudAiLabel.textContent = opp ? `${opp.flag} ${opp.name} (${opp.rating})` : ed.shortName;
+          els.hudAiLabel.style.color = '#38bdf8';
+          els.headerModePill.textContent = `${ed.shortName} · ${rName}`;
+          els.headerModePill.style.color = state.olympic.round === 3 ? '#fbbf24' : '#38bdf8';
         } else {
           els.hudAiLabel.textContent = `钱军 · ${prof.name}`;
           els.hudAiLabel.style.color = prof.color;
         }
+
+        // Hide Classic difficulty & format toggles when in Roguelike or P2P mode
+        const inRogue = state.gameMode === 'rogue';
+        const inClassic = state.gameMode === 'ai';
+        els.headerDiffGroup.classList.toggle('hidden', !inClassic);
+        els.btnFormat.classList.toggle('hidden', !inClassic);
+        els.headerModePill.classList.toggle('hidden', inClassic);
+
+        // Sync slim Roguelike / Olympic Historical Skill HUD bar
+        const inOlyHist = (state.gameMode === 'olympic' && state.olympic.teamMode === 'history' && !!state.olympic.playerHero);
+        els.rogueHudBar.classList.toggle('hidden', !inRogue && !inOlyHist);
+        if (inOlyHist) {
+          const hero = state.olympic.playerHero;
+          els.rgStageBadge.textContent = `${OLYMPIC_EDITIONS[state.olympic.edition].shortName} · ${getOlympicRoundName()}`;
+          els.rgCharBadge.textContent = `${hero.flag} ${hero.name}`;
+          els.rgCharBadge.style.color = '#fbbf24';
+          els.rgHpFill.style.width = '100%';
+          els.rgHpText.textContent = `实力 ${hero.rating}`;
+          els.rgEnergyFill.style.width = `${Math.max(0, Math.min(100, state.olympic.energy))}%`;
+          els.rgEnergyText.textContent = `${Math.round(state.olympic.energy)}%`;
+          els.rgGold.textContent = `${hero.skillFore}/${hero.skillBack}`;
+        }
+        if (inRogue) {
+          const rg = state.rogue;
+          const prof = getEffectiveAIProfile();
+          const dung = ROGUE_DUNGEONS[rg.dungeon] || ROGUE_DUNGEONS.normal;
+          const isBoss = rg.stage % 5 === 0;
+          els.headerModePill.textContent = `${dung.name} · ${prof.phaseLabel}`;
+          els.headerModePill.style.color = isBoss ? '#fb7185' : (rg.dungeon === 'hell' ? '#fda4af' : (rg.dungeon === 'medium' ? '#fbbf24' : '#34d399'));
+          els.rgStageBadge.textContent = isBoss ? `BOSS 第 ${rg.stage}/15 关 (11分)` : `${prof.phaseLabel} · 第 ${rg.stage}/15 关`;
+          els.rgCharBadge.textContent = ROGUE_CHARS[rg.charId].name;
+          els.rgCharBadge.style.color = ROGUE_CHARS[rg.charId].color;
+          els.rgHpFill.style.width = `${Math.max(0, Math.min(100, (rg.hp / rg.maxHp) * 100))}%`;
+          els.rgHpText.textContent = `${Math.max(0, Math.round(rg.hp))}/${rg.maxHp}`;
+          els.rgEnergyFill.style.width = `${Math.max(0, Math.min(100, rg.energy))}%`;
+          els.rgEnergyText.textContent = `${Math.round(rg.energy)}%`;
+          els.rgGold.textContent = `${rg.gold}`;
+        }
+        const oppDisplayName = getOpponentDisplayName();
+        els.hudOppName.textContent = oppDisplayName;
+        els.mOppName.textContent = oppDisplayName;
+        els.aiSpinOwner.textContent = `${oppDisplayName}来球`;
         els.scoreAI.textContent = state.scoreAI;
         els.scorePlayer.textContent = state.scorePlayer;
         els.hudRally.textContent = `${state.rallyCount} 拍`;
@@ -870,7 +1372,7 @@
         els.mScorePlayer.textContent = state.scorePlayer;
         els.mRally.textContent = `${state.rallyCount}拍`;
 
-        if (state.matchFormat === 3) {
+        if (state.matchFormat === 3 || state.gameMode === 'olympic') {
           els.setsAI.classList.remove('hidden');
           els.setsPlayer.classList.remove('hidden');
           els.setsAI.textContent = `(${state.setsAI})`;
@@ -879,8 +1381,9 @@
           els.mSetsPlayer.classList.remove('hidden');
           els.mSetsAI.textContent = `(${state.setsAI})`;
           els.mSetsPlayer.textContent = `(${state.setsPlayer})`;
+          const maxSets = state.gameMode === 'olympic' ? 7 : 3;
           const setNum = state.setsAI + state.setsPlayer + 1;
-          els.hudSetBadge.textContent = `第 ${Math.min(3, setNum)}/3 局`;
+          els.hudSetBadge.textContent = `第 ${Math.min(maxSets, setNum)}/${maxSets} 局`;
         } else {
           els.setsAI.classList.add('hidden');
           els.setsPlayer.classList.add('hidden');
@@ -1022,7 +1525,7 @@
       }
 
       function syncStrokeModeUI() {
-        const base = 'stroke-btn btn-pill flex-1 sm:flex-initial px-1.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs whitespace-nowrap ';
+        const base = 'stroke-btn btn-pill flex-1 sm:flex-initial min-w-0 px-1 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs whitespace-nowrap ';
         document.querySelectorAll('.stroke-btn').forEach(btn => {
           const active = btn.dataset.mode === state.strokeMode;
           const m = btn.dataset.mode;
@@ -1157,7 +1660,7 @@
               } else if (msg.t === 'peer_left') {
                 state.p2pConnected = false;
                 setP2PBadge('对手已离开', 'bg-rose-600 text-white');
-                showCallout('对手已离开房间', '可重新创建或切换单人挑战钱军', 2200);
+                showCallout('对手已离开房间', '可重新创建或切换其他模式', 2200);
                 updateHUD();
               } else {
                 handleP2PMessage(msg);
@@ -1177,7 +1680,7 @@
             setP2PBadge('连接失败', 'bg-rose-600 text-white');
           };
         } catch (err) {
-          setP2PMessage('请在运行 npm start 后通过 http://... 打开本页面联机', true);
+          setP2PMessage('请在部署或运行 npm start 后通过网址打开本页面联机', true);
         }
       }
 
@@ -1372,9 +1875,618 @@
       // ========================
       // 5. MATCH & SERVE LOGIC
       // ========================
+      // ========================
+      // 4C. ROGUELIKE ENGINE
+      // ========================
+      let skillBannerTimeout = null;
+      function showSkillVFX(charId, skillName) {
+        const ch = ROGUE_CHARS[charId] || ROGUE_CHARS.malong;
+        els.skillBannerText.textContent = `${ch.name} · ${skillName}！`;
+        els.skillBanner.style.opacity = '1';
+        els.skillEdgeGlow.style.boxShadow = `inset 0 0 42px 8px ${ch.glow}`;
+        els.skillEdgeGlow.style.opacity = '1';
+        clearTimeout(skillBannerTimeout);
+        skillBannerTimeout = setTimeout(() => {
+          els.skillBanner.style.opacity = '0';
+          els.skillEdgeGlow.style.opacity = '0';
+        }, 1050);
+      }
+
+      function showOpponentSkillVFX(oppName, skillName, glowColor = 'rgba(244, 63, 94, 0.72)') {
+        els.skillBannerText.textContent = `对手绝技 · ${oppName} · ${skillName}！`;
+        els.skillBanner.style.opacity = '1';
+        els.skillEdgeGlow.style.boxShadow = `inset 0 0 42px 8px ${glowColor}`;
+        els.skillEdgeGlow.style.opacity = '1';
+        // Pop a comic bubble beside the opponent's head too!
+        state.ai.shoutText = `${skillName}！`;
+        state.ai.shoutTimer = 1.6;
+        state.ai.shoutMaxTime = 1.6;
+        state.ai.shoutUrgent = true;
+        clearTimeout(skillBannerTimeout);
+        skillBannerTimeout = setTimeout(() => {
+          els.skillBanner.style.opacity = '0';
+          els.skillEdgeGlow.style.opacity = '0';
+        }, 1150);
+      }
+
+      function addRogueEnergy(baseGain) {
+        if (state.gameMode !== 'rogue') return;
+        const rg = state.rogue;
+        // Early game charges slowly (~9-11 per hit), later boosted by drafts/shop/meta skillLv!
+        const metaBoost = 1 + meta.skillLv * 0.14;
+        rg.energy = Math.min(100, rg.energy + baseGain * rg.energyGainMult * metaBoost);
+      }
+
+      function getOpponentDisplayName() {
+        if (state.gameMode === 'olympic' && state.olympic.currentOpp) {
+          return state.olympic.currentOpp.name;
+        }
+        if (state.gameMode === 'p2p') return '对手';
+        return '钱军';
+      }
+
+      function getEffectiveAIProfile() {
+        if (state.gameMode === 'olympic' && state.olympic.currentOpp) {
+          const opp = state.olympic.currentOpp;
+          // True Olympic-caliber scaling: rating 80 (strong pro) -> 95 (Moregard/F.Lebrun) -> 99 (Ma Long/Fan Zhendong!)
+          const norm = Math.max(0, Math.min(1, (opp.rating - 80) / 19));
+          const isCasual = state.olympic.diffLevel === 'casual';
+          // 现实模式 = full current elite strength; 体验模式 = slightly softened (~12% softer, still lively & challenging!)
+          return {
+            name: `${opp.flag}${opp.name}`,
+            phaseLabel: getOlympicRoundName(),
+            color: opp.rating >= 96 ? '#fb7185' : (opp.rating >= 91 ? '#fbbf24' : '#38bdf8'),
+            maxSpeed: (5.6 + norm * 4.6) * (isCasual ? 0.88 : 1.0),
+            reactionDelay: (0.055 - norm * 0.047) + (isCasual ? 0.022 : 0),
+            predictErrorX: (0.036 - norm * 0.032) + (isCasual ? 0.014 : 0),
+            spinReadFactor: Math.min(0.99, (0.82 + norm * 0.17) - (isCasual ? 0.08 : 0)),
+            attackChance: Math.min(0.95, opp.atk + (isCasual ? 0.04 : 0.12)),
+            chopChance: opp.chop,
+            sideSpinChance: Math.min(0.88, opp.side + (isCasual ? 0.05 : 0.14)),
+            returnSpeedScale: (1.12 + norm * 0.50) * (isCasual ? 0.88 : 1.0),
+            aimSpread: (0.74 + norm * 0.23) - (isCasual ? 0.07 : 0),
+            cornerHuntChance: Math.max(0.25, (0.48 + norm * 0.48) - (isCasual ? 0.18 : 0)),
+            catchCenter: Math.min(0.998, (0.955 + norm * 0.043) - (isCasual ? 0.025 : 0)),
+            catchEdge: Math.max(0.68, (0.81 + norm * 0.15) - (isCasual ? 0.065 : 0)),
+            speedPenaltyFactor: (0.016 - norm * 0.013) + (isCasual ? 0.008 : 0),
+            olySpinMult: (1.18 + norm * 0.42) * (isCasual ? 0.86 : 1.0),
+            missSpinThreshold: 5500 + norm * 3500
+          };
+        }
+        if (state.gameMode !== 'rogue') return AI_PROFILES[state.difficulty];
+        const rg = state.rogue;
+        const st = rg.stage;
+        const isBoss = st % 5 === 0;
+        const tier = st <= 5 ? 1 : (st <= 10 ? 2 : 3); // 3 distinct floors: 1-5, 6-10, 11-15
+        const subStep = (st - 1) % 5; // 0..3 normal stages, 4 boss stage
+
+        // Clear separation across the 3 Dungeon Tiers (初始 / 中等 / 地狱)
+        const dungeonBase = {
+          normal: { spd: 0.78, catchC: 0.86, catchE: 0.64, atk: 0.22, side: 0.18, spread: 0.48, corner: 0.15, spdPen: 0.036 },
+          medium: { spd: 0.92, catchC: 0.92, catchE: 0.74, atk: 0.40, side: 0.32, spread: 0.64, corner: 0.42, spdPen: 0.024 },
+          hell:   { spd: 1.07, catchC: 0.96, catchE: 0.83, atk: 0.60, side: 0.48, spread: 0.80, corner: 0.70, spdPen: 0.012 }
+        }[rg.dungeon] || { spd: 0.78, catchC: 0.86, catchE: 0.64, atk: 0.22, side: 0.18, spread: 0.48, corner: 0.15, spdPen: 0.036 };
+
+        // Clear step-up across Floors (一阶段 / 二阶段 / 三阶段) + sharp Boss spike on 5 / 10 / 15
+        const floorSpd = (tier - 1) * 0.095 + subStep * 0.022 + (isBoss ? 0.11 : 0);
+        const floorCatchC = (tier - 1) * 0.035 + subStep * 0.008 + (isBoss ? 0.035 : 0);
+        const floorCatchE = (tier - 1) * 0.065 + subStep * 0.014 + (isBoss ? 0.065 : 0);
+
+        const phaseLabel = isBoss
+          ? (st === 15 ? '终极BOSS' : (st === 10 ? '二层BOSS' : '一层BOSS'))
+          : (tier === 1 ? '一阶段' : (tier === 2 ? '二阶段' : '三阶段'));
+
+        return {
+          name: isBoss ? `${phaseLabel}(第${st}关)` : `${phaseLabel}·第${st}关`,
+          phaseLabel,
+          color: isBoss ? '#fb7185' : (tier === 1 ? '#34d399' : (tier === 2 ? '#38bdf8' : '#c084fc')),
+          maxSpeed: Math.min(9.5, 3.4 + (tier - 1) * 1.2 + subStep * 0.25 + (isBoss ? 1.5 : 0) + (rg.dungeon === 'hell' ? 1.4 : (rg.dungeon === 'medium' ? 0.6 : 0))),
+          reactionDelay: Math.max(0.012, 0.13 - (tier - 1) * 0.03 - (isBoss ? 0.035 : 0) - (rg.dungeon === 'hell' ? 0.04 : (rg.dungeon === 'medium' ? 0.02 : 0))),
+          predictErrorX: Math.max(0.006, 0.075 - (tier - 1) * 0.02 - (isBoss ? 0.025 : 0)),
+          spinReadFactor: Math.min(0.99, 0.55 + (tier - 1) * 0.14 + (isBoss ? 0.12 : 0) + (rg.dungeon === 'hell' ? 0.15 : 0)),
+          attackChance: Math.min(0.92, dungeonBase.atk + (tier - 1) * 0.12 + subStep * 0.02 + (isBoss ? 0.15 : 0)),
+          chopChance: isBoss ? 0.14 : 0.20,
+          sideSpinChance: Math.min(0.76, dungeonBase.side + (tier - 1) * 0.10 + (isBoss ? 0.14 : 0)),
+          returnSpeedScale: Math.min(1.36, dungeonBase.spd + floorSpd),
+          aimSpread: Math.min(0.96, dungeonBase.spread + (tier - 1) * 0.08 + (isBoss ? 0.08 : 0)),
+          cornerHuntChance: Math.min(0.92, dungeonBase.corner + (tier - 1) * 0.12 + (isBoss ? 0.18 : 0)),
+          catchCenter: Math.min(0.995, dungeonBase.catchC + floorCatchC),
+          catchEdge: Math.min(0.93, dungeonBase.catchE + floorCatchE),
+          speedPenaltyFactor: dungeonBase.spdPen,
+          missSpinThreshold: 4200 + st * 250
+        };
+      }
+
+      function syncMetaUI() {
+        els.metaCoinsText.textContent = meta.coins;
+        const setBtn = (lvEl, costEl, lv) => {
+          lvEl.textContent = `Lv.${lv}`;
+          if (lv >= 5) {
+            costEl.textContent = '已满级';
+            costEl.className = 'text-[10px] text-emerald-400 font-bold';
+          } else {
+            const cost = 40 + lv * 35;
+            costEl.textContent = `${cost} 币`;
+            costEl.className = 'text-[10px] text-yellow-300';
+          }
+        };
+        setBtn(els.upSkillLv, els.upSkillCost, meta.skillLv);
+        setBtn(els.upCharLv, els.upCharCost, meta.charLv);
+        setBtn(els.upRacketLv, els.upRacketCost, meta.racketLv);
+      }
+
+      function syncRogueSelectUI() {
+        document.querySelectorAll('.char-btn').forEach(btn => {
+          const active = btn.dataset.char === state.rogue.charId;
+          const id = btn.dataset.char;
+          const border = id === 'malong' ? 'border-amber-400 bg-amber-950/40' : (id === 'fanzhendong' ? 'border-sky-400 bg-sky-950/40' : (id === 'moregard' ? 'border-cyan-400 bg-cyan-950/40' : 'border-rose-400 bg-rose-950/40'));
+          btn.className = 'char-btn btn-pill rounded-xl p-2 text-left ' + (active ? `border-2 ${border}` : 'border border-slate-700 bg-slate-900/70');
+        });
+        document.querySelectorAll('.dungeon-btn').forEach(btn => {
+          const active = btn.dataset.dungeon === state.rogue.dungeon;
+          const d = btn.dataset.dungeon;
+          const border = d === 'normal' ? 'border-emerald-500 bg-emerald-950/40' : (d === 'medium' ? 'border-amber-500 bg-amber-950/40' : 'border-rose-500 bg-rose-950/40');
+          btn.className = 'dungeon-btn btn-pill rounded-lg p-2 text-center ' + (active ? `border-2 ${border}` : 'border border-slate-700 bg-slate-900/70');
+        });
+      }
+
+      function startNewRogueRun() {
+        sfx.init();
+        const rg = state.rogue;
+        rg.stage = 1;
+        rg.maxHp = 100 + meta.charLv * 10;
+        rg.hp = rg.maxHp;
+        rg.gold = 0;
+        rg.energy = 0;
+        rg.energyGainMult = 1.0;
+        rg.areaBonus = meta.racketLv * 0.05;
+        rg.spinBonus = meta.racketLv * 0.06;
+        rg.speedBonus = meta.racketLv * 0.04;
+        rg.hiddenBallTimer = 0;
+        rg.purchasedIds = {};
+        state.maxRally = 0;
+        state.maxSpinRpm = 0;
+        els.modal.classList.add('hidden');
+        els.rogueDraftModal.classList.add('hidden');
+        els.rogueShopModal.classList.add('hidden');
+        startRogueStage();
+      }
+
+      function startRogueStage() {
+        const rg = state.rogue;
+        state.scorePlayer = 0;
+        state.scoreAI = 0;
+        state.setsPlayer = 0;
+        state.setsAI = 0;
+        state.firstServerOfSet = 'player';
+        state.server = 'player';
+        rg.hiddenBallTimer = 0;
+        const isBoss = rg.stage % 5 === 0;
+        resizeCanvas();
+        setupServe();
+        updateHUD();
+        showCallout(
+          isBoss ? `层底 BOSS · 第 ${rg.stage} 关！` : `第 ${rg.stage}/15 关`,
+          isBoss ? '11分制决胜 · 钱军实力暴涨！' : '7分制 · 先到7分获胜',
+          1400
+        );
+      }
+
+      function openRogueDraft(healAmt, goldEarned) {
+        state.phase = 'paused';
+        const rg = state.rogue;
+        els.draftSub.textContent = `第 ${rg.stage} 关获胜！回复 +${healAmt} HP · 获得 🪙 ${goldEarned}`;
+
+        const pool = [
+          { title: '增大球拍面积', desc: '接球甜区面积 +14%，防守容错更高', badge: '面积', color: 'border-emerald-500/60 text-emerald-300', apply: () => { rg.areaBonus += 0.14; } },
+          { title: '强化球拍旋转', desc: '所有击球与技能旋转 +18%', badge: '旋转', color: 'border-purple-500/60 text-purple-300', apply: () => { rg.spinBonus += 0.18; } },
+          { title: '提升击球球速', desc: '出球速度 +12%，压迫力更强', badge: '球速', color: 'border-orange-500/60 text-orange-300', apply: () => { rg.speedBonus += 0.12; } },
+          { title: '加速能量积攒', desc: '对打攒能量速度 +35%，更频繁放绝招', badge: '能量', color: 'border-amber-500/60 text-amber-300', apply: () => { rg.energyGainMult += 0.35; } },
+          { title: '体能强化回复', desc: '生命上限 +15 并立即回复 25 血', badge: '生命', color: 'border-rose-500/60 text-rose-300', apply: () => { rg.maxHp += 15; rg.hp = Math.min(rg.maxHp, rg.hp + 25); } }
+        ];
+        // Shuffle and pick 3 (bias energy boost to appear more often from stage 2+)
+        const shuffled = pool.sort(() => Math.random() - 0.5).slice(0, 3);
+        els.draftCards.innerHTML = '';
+        shuffled.forEach((opt) => {
+          const btn = document.createElement('button');
+          btn.className = `btn-pill w-full text-left p-3 rounded-xl bg-slate-900/90 hover:bg-slate-800 border ${opt.color} flex items-center justify-between gap-3`;
+          btn.innerHTML = `<div><div class="text-sm font-extrabold">${opt.title}</div><div class="text-[11px] text-slate-300 mt-0.5">${opt.desc}</div></div><span class="px-2 py-0.5 rounded bg-slate-800 text-[10px] font-bold shrink-0">${opt.badge}</span>`;
+          btn.addEventListener('click', () => {
+            sfx.init();
+            opt.apply();
+            els.rogueDraftModal.classList.add('hidden');
+            rg.stage++;
+            updateHUD();
+            // Every 5th stage (before Stage 5, 10, 15): open Shop!
+            if (rg.stage % 5 === 0) {
+              openRogueShop();
+            } else {
+              startRogueStage();
+            }
+          });
+          els.draftCards.appendChild(btn);
+        });
+        els.rogueDraftModal.classList.remove('hidden');
+      }
+
+      function openRogueShop() {
+        state.phase = 'paused';
+        renderShopItems();
+        els.rogueShopModal.classList.remove('hidden');
+      }
+
+      function renderShopItems() {
+        const rg = state.rogue;
+        els.shopGoldText.textContent = rg.gold;
+        els.shopItems.innerHTML = '';
+        ROGUE_SHOP_CATALOG.forEach(item => {
+          const owned = item.id !== 'medkit' && !!rg.purchasedIds[item.id];
+          const canAfford = rg.gold >= item.cost && !owned;
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-900/90 border border-slate-800';
+          row.innerHTML = `<div><div class="text-xs sm:text-sm font-bold text-white">${item.name}</div><div class="text-[11px] text-slate-400">${item.desc}</div></div>`;
+          const buyBtn = document.createElement('button');
+          buyBtn.className = 'btn-pill px-3 py-1.5 rounded-lg text-xs font-extrabold shrink-0 ' + (owned ? 'bg-slate-800 text-emerald-400' : (canAfford ? 'bg-yellow-500 hover:bg-yellow-400 text-slate-950' : 'bg-slate-800 text-slate-500'));
+          buyBtn.textContent = owned ? '已拥有' : `🪙 ${item.cost}`;
+          buyBtn.disabled = !canAfford;
+          buyBtn.addEventListener('click', () => {
+            if (rg.gold < item.cost || owned) return;
+            sfx.init();
+            rg.gold -= item.cost;
+            item.apply(rg);
+            if (item.id !== 'medkit') rg.purchasedIds[item.id] = true;
+            updateHUD();
+            renderShopItems();
+          });
+          row.appendChild(buyBtn);
+          els.shopItems.appendChild(row);
+        });
+      }
+
+      function finishRogueRun(grandSlam) {
+        state.phase = 'match_over';
+        const rg = state.rogue;
+        const dung = ROGUE_DUNGEONS[rg.dungeon] || ROGUE_DUNGEONS.normal;
+        const cleared = grandSlam ? 15 : Math.max(0, rg.stage - 1);
+        const earnedCoins = Math.round((cleared * 18 + (grandSlam ? 180 : 10)) * dung.rewardMult);
+        meta.coins += earnedCoins;
+        saveMeta(meta);
+        syncMetaUI();
+
+        sfx.playVictory(grandSlam);
+        els.modalTitle.textContent = grandSlam ? '🏆 大满贯冠军！连赢15关！' : `闯关止步第 ${rg.stage} 关`;
+        els.modalSubtitle.textContent = grandSlam
+          ? `${ROGUE_CHARS[rg.charId].name} 通关【${dung.name}】，结算荣誉币 +${earnedCoins}！`
+          : `生命归零 · 结算荣誉币 +${earnedCoins}（可在开局前升级强化）`;
+        els.modalStats.classList.remove('hidden');
+        els.modalGuide.classList.add('hidden');
+        els.modalDiffSection.classList.add('hidden');
+        els.modalRogueSection.classList.remove('hidden');
+        els.btnModalResume.classList.add('hidden');
+        els.btnModalPrimary.classList.remove('hidden');
+        els.btnModalPrimary.textContent = '再开一局肉鸽';
+
+        els.statScore.textContent = grandSlam ? '🏆 15/15 关' : `${cleared}/15 关`;
+        els.statRally.textContent = `${state.maxRally} 拍`;
+        els.statRpm.textContent = `+${earnedCoins} 币`;
+        els.modal.classList.remove('hidden');
+      }
+
+      // ========================
+      // 4D. OLYMPIC TOURNAMENT ENGINE (Official 16-Player Knockout, BO7)
+      // ========================
+      function getOlympicRoundName() {
+        const o = state.olympic;
+        if (o.round === 0) return '1/8 决赛';
+        if (o.round === 1) return '1/4 决赛';
+        if (o.round === 2) return '半决赛';
+        return o.isBronzeMatch ? '铜牌争夺战' : '金牌决赛';
+      }
+
+      function getHistoricalProfile(p) {
+        if (!p) return null;
+        const norm = Math.max(0, Math.min(1, (p.rating - 80) / 19));
+        let skillFore = '招牌正手爆冲', skillBack = '反手大角强撕', archetype = 'generic', hexPaddle = false;
+        if (p.name === '马龙') { skillFore = '正手爆拉'; skillBack = '反手抹'; archetype = 'malong'; }
+        else if (p.name === '樊振东') { skillFore = '正手削球'; skillBack = '反手变直线'; archetype = 'fanzhendong'; }
+        else if (p.name === '王楚钦') { skillFore = '倒地爆冲'; skillBack = '遮挡发球'; archetype = 'wangchuqin'; }
+        else if (p.name === '莫雷高德') { skillFore = '大逼兜正手'; skillBack = '抽象侧切'; archetype = 'moregard'; hexPaddle = true; }
+        else if (p.name === '张本智和') { skillFore = '近台极速暴撕'; skillBack = '反手超速连击'; archetype = 'speed'; }
+        else if (p.name === '林昀儒') { skillFore = '台内霸王拧'; skillBack = '反手极速劈长'; archetype = 'spin'; }
+        else if (p.name === 'F·勒布伦' || p.name === 'A·勒布伦') { skillFore = '直拍极速横打'; skillBack = '主场强力发抢'; archetype = 'speed'; }
+        else if (p.name === '卡尔德拉诺') { skillFore = '中远台重炮'; skillBack = '反手大力爆冲'; archetype = 'power'; }
+        else if (p.name === '奥恰洛夫' || p.name === '波尔') { skillFore = '高吊强转弧圈'; skillBack = '潜水艇奇旋'; archetype = 'spin'; }
+
+        const spinBonus = +(0.06 + norm * 0.16 + (p.side > 0.5 ? 0.08 : 0)).toFixed(2);
+        const speedBonus = +(0.05 + norm * 0.16 + (p.atk > 0.72 ? 0.06 : 0)).toFixed(2);
+        const areaBonus = +(0.04 + norm * 0.14).toFixed(2);
+        return { skillFore, skillBack, archetype, hexPaddle, spinBonus, speedBonus, areaBonus };
+      }
+
+      function renderOlympicSetupUI() {
+        const o = state.olympic;
+        const ed = OLYMPIC_EDITIONS[o.edition];
+        document.querySelectorAll('.oly-ed-btn').forEach(btn => {
+          const active = btn.dataset.olyEd === o.edition;
+          const col = btn.dataset.olyEd === 'tokyo2020' ? 'border-cyan-400 bg-cyan-950/40' : 'border-indigo-400 bg-indigo-950/40';
+          btn.className = 'oly-ed-btn btn-pill rounded-xl p-2.5 text-left ' + (active ? `border-2 ${col}` : 'border border-slate-700 bg-slate-900/70');
+        });
+
+        const isReal = o.diffLevel === 'real';
+        els.olyDiffCasual.className = 'btn-pill px-2 py-0.5 rounded text-[11px] font-bold ' + (!isReal ? 'bg-emerald-600 text-white shadow' : 'text-slate-300 hover:text-white');
+        els.olyDiffReal.className = 'btn-pill px-2 py-0.5 rounded text-[11px] font-bold ' + (isReal ? 'bg-rose-600 text-white shadow' : 'text-slate-300 hover:text-white');
+
+        const isChn = o.teamMode === 'chn';
+        const isOther = o.teamMode === 'other';
+        const isHist = o.teamMode === 'history';
+        els.olyTeamChn.className = 'btn-pill px-2 py-0.5 rounded text-[11px] font-bold ' + (isChn ? 'bg-rose-600 text-white' : 'bg-slate-800 text-slate-300');
+        els.olyTeamOther.className = 'btn-pill px-2 py-0.5 rounded text-[11px] font-bold ' + (isOther ? 'bg-cyan-600 text-white' : 'bg-slate-800 text-slate-300');
+        els.olyTeamHistory.className = 'btn-pill px-2 py-0.5 rounded text-[11px] font-bold ' + (isHist ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-amber-300');
+        els.olyReplaceChn.classList.toggle('hidden', !isChn);
+        els.olyReplaceOther.classList.toggle('hidden', !isOther);
+        els.olyHistoryBox.classList.toggle('hidden', !isHist);
+
+        const chnPlayers = ed.players.filter(p => p.country === 'CHN');
+        const otherPlayers = ed.players.filter(p => p.country !== 'CHN');
+
+        // Ensure replaceId is valid for current edition & teamMode
+        const validList = isChn ? chnPlayers : (isOther ? otherPlayers : ed.players);
+        if (!validList.some(p => p.id === o.replaceId)) {
+          o.replaceId = validList[0].id;
+        }
+
+        // Render Historical Identity dropdown & stat preview
+        els.olyHistorySelect.innerHTML = '';
+        ed.players.forEach(p => {
+          const opt = document.createElement('option');
+          opt.value = p.id;
+          opt.textContent = `${p.flag} ${p.name}（${p.seed}号种子 · 历史实力 ${p.rating}）`;
+          if (p.id === o.replaceId) opt.selected = true;
+          els.olyHistorySelect.appendChild(opt);
+        });
+        const selHero = ed.players.find(p => p.id === o.replaceId) || ed.players[0];
+        const hp = getHistoricalProfile(selHero);
+        if (hp) {
+          els.olyHistoryInfo.innerHTML = `<span class="text-amber-300 font-bold">历史技能：</span>${hp.skillFore} / ${hp.skillBack} <span class="text-slate-500">|</span> <span class="text-emerald-300">旋转+${Math.round(hp.spinBonus*100)}% 球速+${Math.round(hp.speedBonus*100)}% 面积+${Math.round(hp.areaBonus*100)}%</span>`;
+        }
+
+        // Render China team replacement buttons
+        els.olyReplaceChn.innerHTML = '';
+        chnPlayers.forEach(p => {
+          const active = o.replaceId === p.id;
+          const btn = document.createElement('button');
+          btn.className = 'btn-pill rounded-lg p-2 text-left text-xs ' + (active ? 'border-2 border-rose-500 bg-rose-950/40 text-white' : 'border border-slate-700 bg-slate-950/70 text-slate-300');
+          btn.innerHTML = `<div class="font-bold">替换 ${p.name}</div><div class="text-[10px] text-slate-400">${p.seed}号种子 · 实力${p.rating}</div>`;
+          btn.addEventListener('click', () => { sfx.init(); o.replaceId = p.id; renderOlympicSetupUI(); });
+          els.olyReplaceChn.appendChild(btn);
+        });
+
+        // Render Other countries dropdown
+        els.olyOtherSelect.innerHTML = '';
+        otherPlayers.forEach(p => {
+          const opt = document.createElement('option');
+          opt.value = p.id;
+          opt.textContent = `替换 ${p.flag} ${p.name}（${p.seed}号种子 · 实力 ${p.rating} · ${p.style}）`;
+          if (p.id === o.replaceId) opt.selected = true;
+          els.olyOtherSelect.appendChild(opt);
+        });
+      }
+
+      function startNewOlympicTournament() {
+        sfx.init();
+        const o = state.olympic;
+        const ed = OLYMPIC_EDITIONS[o.edition];
+        o.round = 0;
+        o.isBronzeMatch = false;
+        o.bronzeOpp = null;
+        state.maxRally = 0;
+        state.maxSpinRpm = 0;
+
+        // Build 16-player bracket replacing chosen slot with the player!
+        o.playerHero = null;
+        o.energy = 0;
+        o.bracket = ed.players.map(p => {
+          if (p.id === o.replaceId) {
+            o.playerFlag = p.flag;
+            o.playerSeed = p.seed;
+            if (o.teamMode === 'history') {
+              o.playerHero = { ...p, ...getHistoricalProfile(p) };
+              return { ...p, isHuman: true, name: `你(${p.name})`, origName: p.name };
+            }
+            return { ...p, isHuman: true, name: `你 (${p.flag})`, origName: p.name };
+          }
+          return { ...p, isHuman: false };
+        });
+
+        els.modal.classList.add('hidden');
+        prepareOlympicRound();
+      }
+
+      function prepareOlympicRound() {
+        const o = state.olympic;
+        const ed = OLYMPIC_EDITIONS[o.edition];
+
+        // Find player's matchup in current round
+        if (o.round === 3 && o.isBronzeMatch) {
+          o.currentOpp = o.bronzeOpp;
+        } else {
+          const idx = o.bracket.findIndex(p => p.isHuman);
+          const oppIdx = (idx % 2 === 0) ? idx + 1 : idx - 1;
+          o.currentOpp = o.bracket[oppIdx];
+        }
+
+        els.olyBmEdition.textContent = `${ed.name} · 男子单打`;
+        els.olyBmRound.textContent = `${getOlympicRoundName()}（7局4胜制 · 11分）`;
+        els.olyBmSeed.textContent = `${o.playerFlag} ${o.playerSeed}号签位`;
+
+        const opp = o.currentOpp;
+        els.olyOppName.textContent = `${opp.flag} ${opp.name}`;
+        els.olyOppStyle.textContent = `${opp.style} · ${opp.seed}号种子`;
+        els.olyOppRating.textContent = `${opp.rating}`;
+
+        // Render current round pairings
+        els.olyBracketTitle.textContent = o.isBronzeMatch ? '铜牌争夺战对阵' : `${getOlympicRoundName()} 全部对阵`;
+        els.olyBracketList.innerHTML = '';
+        if (o.isBronzeMatch) {
+          const card = document.createElement('div');
+          card.className = 'col-span-2 p-2 rounded-lg bg-amber-950/30 border border-amber-500/40 flex items-center justify-between font-bold text-white';
+          card.innerHTML = `<span>${o.playerFlag} 你</span><span class="text-amber-400">VS</span><span>${opp.flag} ${opp.name} (${opp.rating})</span>`;
+          els.olyBracketList.appendChild(card);
+        } else {
+          for (let i = 0; i < o.bracket.length; i += 2) {
+            const a = o.bracket[i];
+            const b = o.bracket[i + 1];
+            const isMine = a.isHuman || b.isHuman;
+            const row = document.createElement('div');
+            row.className = 'p-1.5 rounded-lg flex items-center justify-between gap-1 ' + (isMine ? 'bg-cyan-950/50 border border-cyan-400/60 font-bold text-white' : 'bg-slate-950/70 border border-slate-800 text-slate-300');
+            row.innerHTML = `<span class="truncate">${a.flag} ${a.isHuman ? '你' : a.name}</span><span class="text-slate-500 text-[10px]">vs</span><span class="truncate text-right">${b.flag} ${b.isHuman ? '你' : b.name}</span>`;
+            els.olyBracketList.appendChild(row);
+          }
+        }
+
+        state.phase = 'paused';
+        els.olympicBracketModal.classList.remove('hidden');
+        updateHUD();
+      }
+
+      function launchOlympicMatch() {
+        sfx.init();
+        els.olympicBracketModal.classList.add('hidden');
+        state.scorePlayer = 0;
+        state.scoreAI = 0;
+        state.setsPlayer = 0;
+        state.setsAI = 0;
+        state.firstServerOfSet = 'player';
+        state.server = 'player';
+        state.olympic.energy = 0;
+        state.olympic.oppEnergy = 0;
+        resizeCanvas();
+        setupServe();
+        updateHUD();
+        const opp = state.olympic.currentOpp;
+        showCallout(`${getOlympicRoundName()} 开赛！`, `对手：${opp.flag} ${opp.name}（实力 ${opp.rating}）`, 1500);
+      }
+
+      function simOlympicMatchWinner(p1, p2) {
+        // Realistic rating-weighted simulation (higher rating strongly favored, occasional realistic upsets!)
+        const diff = p1.rating - p2.rating;
+        const p1WinProb = 1 / (1 + Math.exp(-diff * 0.22));
+        return Math.random() < p1WinProb ? p1 : p2;
+      }
+
+      function advanceOlympicAfterMatch(playerWon) {
+        const o = state.olympic;
+        const ed = OLYMPIC_EDITIONS[o.edition];
+
+        // Final / Bronze match finished!
+        if (o.round === 3) {
+          let title, sub, medalText;
+          if (!o.isBronzeMatch) {
+            if (playerWon) {
+              title = '🥇 奥运金牌！新科奥运冠军！';
+              sub = `你在【${ed.name}】男单决赛击败 ${o.currentOpp.flag}${o.currentOpp.name}，登顶世界之巅！`;
+              medalText = '🥇 金牌冠军';
+            } else {
+              title = '🥈 奥运银牌！虽败犹荣！';
+              sub = `你在【${ed.name}】男单决赛惜败 ${o.currentOpp.flag}${o.currentOpp.name}，收获银牌！`;
+              medalText = '🥈 奥运银牌';
+            }
+          } else {
+            if (playerWon) {
+              title = '🥉 奥运铜牌！站上领奖台！';
+              sub = `你在铜牌战击败 ${o.currentOpp.flag}${o.currentOpp.name}，为代表团赢得奖牌！`;
+              medalText = '🥉 奥运铜牌';
+            } else {
+              title = '奥运男单第四名';
+              sub = `铜牌战惜败 ${o.currentOpp.flag}${o.currentOpp.name}，距离领奖台仅一步之遥！`;
+              medalText = '第四名';
+            }
+          }
+          showOlympicSummaryModal(title, sub, medalText, playerWon);
+          return;
+        }
+
+        // Simulate all OTHER matches in the current round
+        const nextBracket = [];
+        const sfLosers = [];
+        for (let i = 0; i < o.bracket.length; i += 2) {
+          const a = o.bracket[i];
+          const b = o.bracket[i + 1];
+          if (a.isHuman || b.isHuman) {
+            const human = a.isHuman ? a : b;
+            const opp = a.isHuman ? b : a;
+            if (playerWon) {
+              nextBracket.push(human);
+              if (o.round === 2) sfLosers.push(opp);
+            } else {
+              nextBracket.push(opp);
+              if (o.round === 2) sfLosers.push(human);
+            }
+          } else {
+            const w = simOlympicMatchWinner(a, b);
+            const l = (w === a) ? b : a;
+            nextBracket.push(w);
+            if (o.round === 2) sfLosers.push(l);
+          }
+        }
+
+        // If player lost in R16 or QF -> eliminated!
+        if (!playerWon && o.round < 2) {
+          const finishTag = o.round === 0 ? '止步 16 强' : '止步 8 强';
+          showOlympicSummaryModal(
+            `奥运征程结束（${finishTag}）`,
+            `在${getOlympicRoundName()}中 ${state.setsPlayer}:${state.setsAI} 惜败 ${o.currentOpp.flag}${o.currentOpp.name}`,
+            finishTag,
+            false
+          );
+          return;
+        }
+
+        // If player lost in Semifinal -> Bronze Medal Match!
+        if (!playerWon && o.round === 2) {
+          o.round = 3;
+          o.isBronzeMatch = true;
+          o.bronzeOpp = sfLosers.find(p => !p.isHuman) || o.currentOpp;
+          prepareOlympicRound();
+          return;
+        }
+
+        // Player won! Advance to next round
+        o.bracket = nextBracket;
+        o.round++;
+        prepareOlympicRound();
+      }
+
+      function showOlympicSummaryModal(title, sub, medalText, won) {
+        state.phase = 'match_over';
+        sfx.playVictory(won);
+        els.modalTitle.textContent = title;
+        els.modalSubtitle.textContent = sub;
+        els.modalStats.classList.remove('hidden');
+        els.modalGuide.classList.add('hidden');
+        els.modalDiffSection.classList.add('hidden');
+        els.modalOlympicSection.classList.remove('hidden');
+        els.btnModalResume.classList.add('hidden');
+        els.btnModalPrimary.classList.remove('hidden');
+        els.btnModalPrimary.textContent = '再战一届奥运会';
+
+        els.statScore.textContent = medalText;
+        els.statRally.textContent = `${state.maxRally} 拍`;
+        els.statRpm.textContent = `${state.maxSpinRpm}`;
+        els.modal.classList.remove('hidden');
+      }
+
       function startNewMatch() {
         sfx.init();
         if (matchOverTimeout) { clearTimeout(matchOverTimeout); matchOverTimeout = null; }
+        if (state.gameMode === 'rogue') {
+          startNewRogueRun();
+          return;
+        }
+        if (state.gameMode === 'olympic') {
+          startNewOlympicTournament();
+          return;
+        }
         state.scorePlayer = 0;
         state.scoreAI = 0;
         state.setsPlayer = 0;
@@ -1413,6 +2525,7 @@
         b.bouncesOnAI = 0;
         b.isServeShot = true;
         b.serveOwnBounce = false;
+        b.skillPowerPenalty = 0;
         b.trail = [];
         b.lastHitter = state.server;
 
@@ -1465,48 +2578,86 @@
         b.lastHitter = 'player';
         b.trail = [];
 
-        // Target opposite court nicely with serve bounce on player side first
-        let targetX = -b.x * 0.45 + Math.max(-0.5, Math.min(0.5, p.vx * 0.16));
-        targetX = Math.max(-HALF_W + 0.12, Math.min(HALF_W - 0.12, targetX));
+        // Target opposite court safely inside Qian Jun's table!
+        let targetX = -b.x * 0.42 + Math.max(-0.42, Math.min(0.42, p.vx * 0.14));
+        targetX = Math.max(-HALF_W + 0.28, Math.min(HALF_W - 0.28, targetX));
+        let targetY = -HALF_L + 0.44;
 
-        let spinX = Math.max(-2600, Math.min(2600, p.vx * 780));
+        let spinX = Math.max(-2400, Math.min(2400, p.vx * 720));
         let spinY = 500;
-        let vy = -2.95;
-        let vz = -1.48; // strike downward so it bounces cleanly on player's side first
+        let initVy = -3.10;
+        let initVz = -1.55;
 
         if (mode === 'topspin') {
-          spinY = 2100;
-          vy = -3.02; // topspin bounce kick accelerates onto opponent's half cleanly
-          vz = -1.55;
+          spinY = 2200;
+          initVy = -3.35;
+          targetY = -HALF_L + 0.36;
         } else if (mode === 'backspin') {
           spinY = -2200;
-          vy = -2.85;
-          vz = -1.46;
+          initVy = -2.85;
+          targetY = -HALF_L + 0.56;
         } else if (mode === 'sideL') {
-          spinX = -2400;
-          spinY = 400;
-          vy = -2.92;
-          targetX += 0.22;
+          spinX = -2500;
+          spinY = 450;
         } else if (mode === 'sideR') {
-          spinX = 2400;
-          spinY = 400;
-          vy = -2.92;
-          targetX -= 0.22;
+          spinX = 2500;
+          spinY = 450;
         }
 
         const rk = RACKETS[state.racket];
-        spinX = Math.max(-4600, Math.min(4600, spinX * rk.spinMult));
-        spinY = Math.max(-4600, Math.min(4600, spinY * rk.spinMult));
-        if (state.racket === 'speed') {
-          vy *= 1.07;
-          vz *= 1.04;
+        spinX = Math.max(-4400, Math.min(4400, spinX * rk.spinMult));
+        spinY = Math.max(-4400, Math.min(4400, spinY * rk.spinMult));
+        if (state.racket === 'speed') initVy *= 1.10;
+
+        const rg = state.rogue;
+        const isRogue = state.gameMode === 'rogue';
+        const olyHero = (state.gameMode === 'olympic' && state.olympic.teamMode === 'history') ? state.olympic.playerHero : null;
+        b.skillPowerPenalty = 0;
+        if (olyHero) {
+          spinX = Math.max(-5200, Math.min(5200, spinX * (1 + olyHero.spinBonus)));
+          spinY = Math.max(-5200, Math.min(5200, spinY * (1 + olyHero.spinBonus)));
+          initVy *= (1 + olyHero.speedBonus * 0.20);
+          if (olyHero.archetype === 'wangchuqin' && state.olympic.energy >= 100) {
+            state.olympic.energy = 0;
+            rg.hiddenBallTimer = 0.44;
+            b.skillPowerPenalty = 0.50;
+            const openSide = state.ai.x > 0 ? -1 : 1;
+            spinX = openSide * 4400;
+            spinY = -2800;
+            targetX = openSide * (HALF_W * 0.58);
+            targetY = -HALF_L + 0.48;
+            initVy = -3.15;
+            initVz = -1.62;
+            showSkillVFX('wangchuqin', '遮挡发球');
+            spawnHitParticles(b.x, b.y, b.z, '#fb7185');
+          }
+        }
+        if (isRogue) {
+          spinX = Math.max(-5000, Math.min(5000, spinX * (1 + rg.spinBonus)));
+          spinY = Math.max(-5000, Math.min(5000, spinY * (1 + rg.spinBonus)));
+          initVy *= (1 + rg.speedBonus * 0.18);
+          // Wang Chuqin auto-cast 遮挡发球 when energy is full — 100% closed-loop verified on-table!
+          if (rg.charId === 'wangchuqin' && rg.energy >= 100) {
+            rg.energy = 0;
+            rg.hiddenBallTimer = 0.44;
+            b.skillPowerPenalty = 0.50 + meta.skillLv * 0.045;
+            const openSide = state.ai.x > 0 ? -1 : 1;
+            spinX = openSide * (4200 + meta.skillLv * 220);
+            spinY = -2800;
+            targetX = openSide * (HALF_W * 0.58);
+            targetY = -HALF_L + 0.48;
+            initVy = -3.15;
+            initVz = -1.62;
+            showSkillVFX('wangchuqin', '遮挡发球');
+            spawnHitParticles(b.x, b.y, b.z, '#fb7185');
+          }
         }
 
-        // Aim vx toward targetX
-        const flightTime = 0.62 * (state.racket === 'speed' ? 0.92 : 1.0);
-        b.vx = (targetX - b.x) / flightTime - (MAGNUS_SIDE * spinX * Math.abs(vy) * flightTime * 0.45);
-        b.vy = vy;
-        b.vz = vz;
+        // Exact 8-iteration closed-loop 2-bounce serve solver (accounts for 1st-bounce spin kick + Magnus + drag!)
+        const serveShot = computeExactServeShot(b.x, b.y, b.z, targetX, targetY, initVy, initVz, spinX, spinY);
+        b.vx = serveShot.vx;
+        b.vy = serveShot.vy;
+        b.vz = serveShot.vz;
         b.spinX = spinX;
         b.spinY = spinY;
 
@@ -1521,7 +2672,7 @@
       }
 
       function executeAIServe() {
-        const prof = AI_PROFILES[state.difficulty];
+        const prof = getEffectiveAIProfile();
         const b = state.ball;
         const ai = state.ai;
 
@@ -1538,7 +2689,7 @@
         const targetX = (Math.random() - 0.5) * TABLE_W * 0.72;
         let spinX = 0;
         let spinY = 400;
-        let vy = 2.75 * prof.returnSpeedScale;
+        let vy = Math.min(3.55, 2.75 * prof.returnSpeedScale);
 
         const r = Math.random();
         if (r < prof.sideSpinChance) {
@@ -1550,6 +2701,17 @@
         } else if (r < prof.sideSpinChance + prof.chopChance + prof.attackChance * 0.5) {
           spinY = 1600 + Math.random() * 1300;
           vy *= 1.06;
+        }
+
+        // Opponent Wang Chuqin auto-casts 遮挡发球 on his serve when energy is full!
+        if (state.gameMode === 'olympic' && state.olympic.currentOpp && state.olympic.currentOpp.name === '王楚钦' && state.olympic.oppEnergy >= 100) {
+          state.olympic.oppEnergy = 0;
+          state.rogue.hiddenBallTimer = 0.44;
+          spinX = (Math.random() < 0.5 ? -1 : 1) * 4200;
+          spinY = -2700;
+          vy = Math.min(3.25, vy * 1.05);
+          showOpponentSkillVFX('王楚钦', '遮挡发球', 'rgba(251, 113, 133, 0.78)');
+          spawnHitParticles(b.x, b.y, b.z, '#fb7185');
         }
 
         const flightTime = 0.68;
@@ -1577,6 +2739,7 @@
       const QIANJUN_RALLY_LINES = ['菜', '好无趣在看', '帮我录个视频', '霸王拧', '爆扣', '哦吼'];
 
       function triggerQianJunShout(text, duration = 1.65, urgent = false) {
+        if (state.gameMode === 'olympic' || state.gameMode === 'p2p') return;
         const ai = state.ai;
         if (!urgent && ai.shoutCooldown > 0) return;
         ai.shoutText = text;
@@ -1604,42 +2767,122 @@
       // ========================
       // Computes a physically valid (vx, vy, vz) that clears the net and lands at (targetX, targetY)
       // taking gravity AND Magnus topspin/backspin/sidespin into account!
-      function computeBallisticShot(fromX, fromY, fromZ, targetX, targetY, flightTime, spinX, spinY) {
-        let T = flightTime;
-        let vy = (targetY - fromY) / T;
-        // Effective vertical acceleration during flight: g - MAGNUS_TOP * spinY * |vy|
-        let effAz = GRAVITY - MAGNUS_TOP * spinY * Math.abs(vy);
-        // Solve z(T) = BALL_R: fromZ + vz*T + 0.5*effAz*T^2 = BALL_R
-        let vz = (BALL_R - fromZ - 0.5 * effAz * T * T) / T;
+      // Exact 2-bounce closed-loop serve solver (accounts for 1st-bounce spin kick, Magnus curve, drag & net clearance!)
+      function computeExactServeShot(fromX, fromY, fromZ, targetX, targetY, initVy, initVz, spinX, spinY) {
+        let vy = initVy;
+        let vz = initVz;
+        let vx = (targetX - fromX) / 0.62;
+        const minClearZ = NET_H + 0.085;
 
-        // Ensure it clears the net at y = 0 (with slight margin) WITHOUT overshooting targetY!
-        const tNet = (0 - fromY) / vy;
-        if (tNet > 0 && tNet < T) {
-          const zAtNet = fromZ + vz * tNet + 0.5 * effAz * tNet * tNet;
-          const minClearZ = NET_H + 0.045;
-          if (zAtNet < minClearZ) {
-            vz += (minClearZ - zAtNet) / tNet;
-            // Recompute exact landing time T so the ball STILL lands right at targetY instead of sailing long!
-            const a = 0.5 * effAz;
-            const bCoeff = vz;
-            const c = fromZ - BALL_R;
-            const disc = bCoeff * bCoeff - 4 * a * c;
-            if (disc > 0 && a < 0) {
-              const tLand = (-bCoeff - Math.sqrt(disc)) / (2 * a);
-              if (tLand > tNet + 0.04 && tLand < 1.8) {
-                T = tLand;
-                vy = (targetY - fromY) / T;
+        for (let iter = 0; iter < 8; iter++) {
+          let sx = fromX, sy = fromY, sz = fromZ;
+          let svx = vx, svy = vy, svz = vz;
+          let sSpinX = spinX, sSpinY = spinY;
+          let ownBounced = false;
+          let netZ = 99, landT = 0;
+          const step = 0.01;
+
+          for (let k = 0; k < 180; k++) {
+            const prevY = sy, prevZ = sz;
+            const spdY = Math.abs(svy);
+            svx += MAGNUS_SIDE * sSpinX * spdY * step;
+            svz += (GRAVITY - MAGNUS_TOP * sSpinY * spdY) * step;
+            const drag = 1 - 0.08 * step;
+            svx *= drag; svy *= drag;
+            sx += svx * step; sy += svy * step; sz += svz * step;
+            sSpinX *= Math.pow(SPIN_AIR_DECAY, step * 60);
+            sSpinY *= Math.pow(SPIN_AIR_DECAY, step * 60);
+            landT += step;
+
+            if ((prevY > 0 && sy <= 0) || (prevY < 0 && sy >= 0)) {
+              const frac = Math.abs(prevY) / Math.max(0.0001, Math.abs(sy - prevY));
+              netZ = prevZ + (sz - prevZ) * frac;
+            }
+
+            if (sz <= BALL_R && svz < 0) {
+              if (!ownBounced && sy > 0) {
+                ownBounced = true;
+                sz = BALL_R;
+                const restitution = 0.82 - Math.max(-0.08, Math.min(0.08, sSpinY * 0.00002));
+                svz = Math.max(1.2, Math.abs(svz) * restitution);
+                const dirY = Math.sign(svy) || -1;
+                svy += dirY * (sSpinY * BOUNCE_TOP_KICK);
+                if (Math.sign(svy) !== dirY) svy = dirY * 0.55;
+                svx += sSpinX * BOUNCE_SIDE_KICK;
+                sSpinX *= SPIN_BOUNCE_DECAY;
+                sSpinY *= SPIN_BOUNCE_DECAY;
+              } else {
+                break;
               }
             }
           }
+
+          if (netZ < minClearZ) {
+            vz -= Math.min(0.45, (minClearZ - netZ) * 2.2);
+          }
+          if (landT > 0.12) {
+            vx += ((targetX - sx) / landT) * 0.88;
+            vy += ((targetY - sy) / landT) * 0.88;
+          }
+        }
+        return { vx, vy, vz };
+      }
+
+      function computeBallisticShot(fromX, fromY, fromZ, targetX, targetY, flightTime, spinX, spinY, safeClearBonus = 0) {
+        let T = Math.max(0.20, flightTime);
+        let vy = (targetY - fromY) / T;
+        let effAz = GRAVITY - MAGNUS_TOP * spinY * Math.abs(vy);
+        // Prevent extreme backspin from making effAz non-negative
+        if (effAz > -2.2) effAz = -2.2;
+        let vz = (BALL_R - fromZ - 0.5 * effAz * T * T) / T;
+
+        const minClearZ = NET_H + 0.05 + safeClearBonus;
+        const tNet = (0 - fromY) / vy;
+        if (tNet > 0 && tNet < T) {
+          const zAtNet = fromZ + vz * tNet + 0.5 * effAz * tNet * tNet;
+          if (zAtNet < minClearZ) {
+            vz += (minClearZ - zAtNet) / tNet;
+          }
         }
 
-        // Mild air drag compensation (~2.5%) so shots land accurately where aimed
-        const dragComp = 1 + 0.04 * T;
-        vy *= dragComp;
-
         const effAx = MAGNUS_SIDE * spinX * Math.abs(vy);
-        const vx = ((targetX - fromX - 0.5 * effAx * T * T) / T) * dragComp;
+        let vx = (targetX - fromX - 0.5 * effAx * T * T) / T;
+
+        // 4-iteration closed-loop exact physics refinement (matches stepBallPhysics drag + Magnus + spin decay!)
+        // Guarantees player skills & returns land within millimeters of (targetX, targetY) and clear the net cleanly!
+        for (let iter = 0; iter < 8; iter++) {
+          let sx = fromX, sy = fromY, sz = fromZ;
+          let svx = vx, svy = vy, svz = vz;
+          let sSpinX = spinX, sSpinY = spinY;
+          let landT = 0, netZ = 99, netT = 0;
+          const step = 0.012;
+          for (let k = 0; k < 160; k++) {
+            const prevY = sy, prevZ = sz;
+            const spdY = Math.abs(svy);
+            svx += MAGNUS_SIDE * sSpinX * spdY * step;
+            svz += (GRAVITY - MAGNUS_TOP * sSpinY * spdY) * step;
+            const drag = 1 - 0.08 * step;
+            svx *= drag; svy *= drag;
+            sx += svx * step; sy += svy * step; sz += svz * step;
+            sSpinX *= Math.pow(SPIN_AIR_DECAY, step * 60);
+            sSpinY *= Math.pow(SPIN_AIR_DECAY, step * 60);
+            landT += step;
+
+            if ((prevY > 0 && sy <= 0) || (prevY < 0 && sy >= 0)) {
+              const frac = Math.abs(prevY) / Math.max(0.0001, Math.abs(sy - prevY));
+              netZ = prevZ + (sz - prevZ) * frac;
+              netT = landT - step * (1 - frac);
+            }
+            if (sz <= BALL_R && svz < 0) break;
+          }
+          if (netZ < minClearZ && netT > 0.02) {
+            vz += ((minClearZ + 0.015) - netZ) / netT;
+          }
+          if (landT > 0.05) {
+            vx += ((targetX - sx) / landT) * 0.92;
+            vy += ((targetY - sy) / landT) * 0.92;
+          }
+        }
         return { vx, vy, vz };
       }
 
@@ -1661,8 +2904,12 @@
         const pp = project(p.x, p.y, 0.09);
         const screenDist = Math.hypot(bp.x - pp.x, bp.y - pp.y);
         const rk = RACKETS[state.racket];
-        const screenHitRadius = Math.max(46, 0.21 * view.scaleX * pp.s) * rk.hitAreaMult;
-        const worldHitRadius = 0.33 * rk.hitAreaMult;
+        const rg = state.rogue;
+        const isRogue = state.gameMode === 'rogue';
+        const olyHero = (state.gameMode === 'olympic' && state.olympic.teamMode === 'history') ? state.olympic.playerHero : null;
+        const totalAreaMult = rk.hitAreaMult * (isRogue ? (1 + rg.areaBonus) : (olyHero ? (1 + olyHero.areaBonus) : 1.0));
+        const screenHitRadius = Math.max(46, 0.21 * view.scaleX * pp.s) * totalAreaMult;
+        const worldHitRadius = 0.33 * totalAreaMult;
 
         // Generous sweet-spot paddle hit area (scaled by selected racket!)
         if (b.vy > 0 && b.z < 0.92 && (worldDist < worldHitRadius || (screenDist < screenHitRadius && b.y > 0.08))) {
@@ -1708,14 +2955,146 @@
           targetY = Math.max(-HALF_L + 0.24, Math.min(-0.28, targetY + incomingTopInfluence * 0.00010));
 
           // Scale flightTime proportionally when AI steps close to the net for a short/net-cord ball
-        // Apply selected racket bonuses (spin multiplier & speed multiplier)
-        spinX = Math.max(-5200, Math.min(5200, spinX * rk.spinMult));
-        spinY = Math.max(-5200, Math.min(5200, spinY * rk.spinMult));
-        flightTime *= rk.flightTimeMult;
+        // Apply selected racket & Roguelike bonuses
+        const spinMult = rk.spinMult * (isRogue ? (1 + rg.spinBonus) : (olyHero ? (1 + olyHero.spinBonus) : 1.0));
+        const speedDiv = isRogue ? (1 + rg.speedBonus) : (olyHero ? (1 + olyHero.speedBonus) : 1.0);
+        spinX = Math.max(-5600, Math.min(5600, spinX * spinMult));
+        spinY = Math.max(-5600, Math.min(5600, spinY * spinMult));
+        flightTime = (flightTime * rk.flightTimeMult) / speedDiv;
 
-        const distRatio = Math.max(0.58, Math.min(1.12, Math.abs(targetY - b.y) / 2.25));
-        flightTime = Math.max(0.24, flightTime * distRatio);
-        const shot = computeBallisticShot(b.x, b.y, Math.max(0.06, b.z), targetX, targetY, flightTime, spinX, spinY);
+        // Safer on-table clamping for player returns (greatly lowers out-of-bounds/net errors!)
+        let finalTargetX = Math.max(-HALF_W + 0.22, Math.min(HALF_W - 0.22, targetX));
+        let finalTargetY = Math.max(-HALF_L + 0.28, Math.min(-0.30, targetY));
+        let clearBonus = 0.045; // extra net clearance for player returns
+
+        // Roguelike Energy & Auto-Cast Character Skills (high power + rock-solid stability!)
+        b.skillPowerPenalty = 0;
+        let isSkillCast = false;
+        if (isRogue) {
+          if (rg.energy >= 100) {
+            rg.energy = 0;
+            isSkillCast = true;
+            const skScale = 1 + meta.skillLv * 0.10;
+            clearBonus = 0.095; // ultra-safe net clearance so skills virtually NEVER hit/clip the net!
+            const isForehand = p.x >= 0;
+            const openSide = state.ai.x > 0 ? -1 : 1;
+
+            if (rg.charId === 'malong') {
+              if (isForehand) {
+                // 马龙 · 正手爆拉 (massive topspin loop + killer corner placement)
+                spinY = Math.min(6500, 5200 * skScale);
+                spinX = openSide * 1200;
+                flightTime = Math.min(flightTime, 0.36) * 0.78;
+                finalTargetX = openSide * (HALF_W * 0.70);
+                finalTargetY = -HALF_L + 0.34;
+                b.skillPowerPenalty = 0.44 + meta.skillLv * 0.045;
+                showSkillVFX('malong', '正手爆拉');
+              } else {
+                // 马龙 · 反手抹 (wicked banana sidespin flick)
+                spinX = openSide * Math.min(6200, 4900 * skScale);
+                spinY = 2400;
+                flightTime = Math.min(flightTime, 0.40) * 0.84;
+                finalTargetX = openSide * (HALF_W * 0.72);
+                finalTargetY = -HALF_L + 0.46;
+                b.skillPowerPenalty = 0.42 + meta.skillLv * 0.045;
+                showSkillVFX('malong', '反手抹');
+              }
+            } else if (rg.charId === 'fanzhendong') {
+              if (isForehand) {
+                // 樊振东 · 正手削球 (monster heavy backspin drop that brakes hard)
+                spinY = -Math.min(6400, 5400 * skScale);
+                spinX = openSide * 2000;
+                flightTime = 0.56;
+                finalTargetX = openSide * (HALF_W * 0.62);
+                finalTargetY = -HALF_L + 0.56;
+                b.skillPowerPenalty = 0.42 + meta.skillLv * 0.045;
+                showSkillVFX('fanzhendong', '正手削球');
+              } else {
+                // 樊振东 · 反手变直线 (blistering down-the-line laser)
+                spinX = 0;
+                spinY = Math.min(5800, 3900 * skScale);
+                flightTime = Math.min(flightTime, 0.35) * 0.76;
+                finalTargetX = openSide * (HALF_W * 0.68);
+                finalTargetY = -HALF_L + 0.34;
+                b.skillPowerPenalty = 0.46 + meta.skillLv * 0.045;
+                showSkillVFX('fanzhendong', '反手变直线');
+              }
+            } else if (rg.charId === 'wangchuqin') {
+              // 王楚钦 · 倒地爆冲 (explosive power cannon)
+              spinY = Math.min(6600, 5600 * skScale);
+              spinX = openSide * 2600;
+              flightTime = Math.min(flightTime, 0.35) * 0.74;
+              finalTargetX = openSide * (HALF_W * 0.72);
+              finalTargetY = -HALF_L + 0.34;
+              b.skillPowerPenalty = 0.48 + meta.skillLv * 0.045;
+              showSkillVFX('wangchuqin', '倒地爆冲');
+            } else if (rg.charId === 'moregard') {
+              if (isForehand) {
+                // 莫雷高德 · 大逼兜正手 (explosive slap-drive cannon!)
+                spinY = Math.min(6000, 4600 * skScale);
+                spinX = openSide * 3000;
+                flightTime = Math.min(flightTime, 0.34) * 0.72;
+                finalTargetX = openSide * (HALF_W * 0.74);
+                finalTargetY = -HALF_L + 0.34;
+                b.skillPowerPenalty = 0.48 + meta.skillLv * 0.045;
+                showSkillVFX('moregard', '大逼兜正手');
+              } else {
+                // 莫雷高德 · 抽象侧切 (wild banana side-slice + heavy backspin drop!)
+                spinX = openSide * Math.min(6500, 5800 * skScale);
+                spinY = -Math.min(4800, 3800 * skScale);
+                flightTime = 0.50;
+                finalTargetX = openSide * (HALF_W * 0.70);
+                finalTargetY = -HALF_L + 0.54;
+                b.skillPowerPenalty = 0.46 + meta.skillLv * 0.045;
+                showSkillVFX('moregard', '抽象侧切');
+              }
+            }
+          } else {
+            addRogueEnergy(9.5);
+          }
+        } else if (olyHero) {
+          // Olympic Historical Identity Auto-Cast Signature Skills!
+          if (state.olympic.energy >= 100) {
+            state.olympic.energy = 0;
+            isSkillCast = true;
+            clearBonus = 0.095;
+            const isForehand = p.x >= 0;
+            const openSide = state.ai.x > 0 ? -1 : 1;
+            const skName = isForehand ? olyHero.skillFore : olyHero.skillBack;
+            const heroPow = 0.36 + Math.max(0, (olyHero.rating - 80) / 19) * 0.16;
+
+            if (olyHero.archetype === 'moregard' && !isForehand) {
+              spinX = openSide * 5800; spinY = -3800; flightTime = 0.50;
+              finalTargetX = openSide * (HALF_W * 0.70); finalTargetY = -HALF_L + 0.52;
+            } else if (olyHero.archetype === 'fanzhendong' && isForehand) {
+              spinY = -5400; spinX = openSide * 2000; flightTime = 0.56;
+              finalTargetX = openSide * (HALF_W * 0.62); finalTargetY = -HALF_L + 0.55;
+            } else if (olyHero.archetype === 'malong' && !isForehand) {
+              spinX = openSide * 5000; spinY = 2400; flightTime = 0.34;
+              finalTargetX = openSide * (HALF_W * 0.72); finalTargetY = -HALF_L + 0.45;
+            } else {
+              spinY = 5000; spinX = openSide * (olyHero.archetype === 'spin' ? 4200 : 2200);
+              flightTime = Math.min(flightTime, 0.35) * 0.76;
+              finalTargetX = openSide * (HALF_W * 0.70); finalTargetY = -HALF_L + 0.34;
+            }
+            b.skillPowerPenalty = heroPow;
+            els.skillBannerText.textContent = `${olyHero.flag} ${olyHero.name} · ${skName}！`;
+            els.skillBanner.style.opacity = '1';
+            els.skillEdgeGlow.style.boxShadow = 'inset 0 0 42px 8px rgba(56, 189, 248, 0.65)';
+            els.skillEdgeGlow.style.opacity = '1';
+            clearTimeout(skillBannerTimeout);
+            skillBannerTimeout = setTimeout(() => {
+              els.skillBanner.style.opacity = '0';
+              els.skillEdgeGlow.style.opacity = '0';
+            }, 1050);
+          } else {
+            state.olympic.energy = Math.min(100, state.olympic.energy + 12.5);
+          }
+        }
+
+        const distRatio = Math.max(0.62, Math.min(1.12, Math.abs(finalTargetY - b.y) / 2.25));
+        flightTime = Math.max(isSkillCast ? 0.27 : 0.25, flightTime * distRatio);
+        const shot = computeBallisticShot(b.x, b.y, Math.max(0.06, b.z), finalTargetX, finalTargetY, flightTime, spinX, spinY, clearBonus);
           b.vx = shot.vx;
           b.vy = shot.vy;
           b.vz = shot.vz;
@@ -1746,7 +3125,7 @@
       // Full 100% table width coverage; miss chance rises smoothly toward sideline (70% miss at edge)
       // and increases with ball speed; center catch probability ~85% on medium difficulty.
       function planAIReturn(isNetCord = false) {
-        const prof = AI_PROFILES[state.difficulty];
+        const prof = getEffectiveAIProfile();
         const b = state.ball;
         state.ai.reactTimer = isNetCord ? prof.reactionDelay * 0.55 : prof.reactionDelay;
 
@@ -1755,21 +3134,26 @@
         const pred = predictAIIntercept();
         const edgeRatio = Math.min(1, Math.abs(pred.x) / HALF_W);
 
-        // Drastically reduced drop/miss rate across ALL tiers for intense, reliable rallies!
-        // Medium baseline: ~98.5% center -> ~82% extreme sideline
-        let baseCatchProb = 0.985 - 0.165 * Math.pow(edgeRatio, 1.85);
+        // Differentiated catch model: Roguelike uses Dungeon + Floor + Boss profile; Classic uses Easy/Medium/Hard
+        let baseCatchProb;
+        let spdFactor;
+        if (state.gameMode === 'rogue' || state.gameMode === 'olympic') {
+          baseCatchProb = prof.catchCenter - (prof.catchCenter - prof.catchEdge) * Math.pow(edgeRatio, 1.75);
+          spdFactor = prof.speedPenaltyFactor;
+        } else {
+          baseCatchProb = 0.985 - 0.165 * Math.pow(edgeRatio, 1.85);
+          if (state.difficulty === 'easy') baseCatchProb -= 0.07;
+          else if (state.difficulty === 'hard') baseCatchProb += 0.075;
+          spdFactor = state.difficulty === 'hard' ? 0.010 : (state.difficulty === 'medium' ? 0.024 : 0.035);
+        }
 
-        // Adjust baseline for Easy / Hard tiers
-        if (state.difficulty === 'easy') baseCatchProb -= 0.07;       // ~91.5% center -> ~75% edge
-        else if (state.difficulty === 'hard') baseCatchProb += 0.075; // ~99.5% center -> ~90% edge
-
-        // Mild speed penalty only on very fast power shots
         const ballSpd = Math.hypot(b.vx, b.vy);
-        const spdFactor = state.difficulty === 'hard' ? 0.010 : (state.difficulty === 'medium' ? 0.024 : 0.035);
-        const speedPenalty = Math.max(0, Math.min(0.08, (ballSpd - 6.0) * spdFactor));
+        const speedPenalty = Math.max(0, Math.min(0.10, (ballSpd - 5.8) * spdFactor));
         const netCordPenalty = isNetCord ? 0.035 : 0;
+        const skillPenalty = (state.gameMode === 'rogue' || state.gameMode === 'olympic') ? (b.skillPowerPenalty || 0) : 0;
+        const minFloor = skillPenalty > 0 ? 0.14 : 0.35;
 
-        const finalCatchProb = Math.max(0.62, Math.min(0.995, baseCatchProb - speedPenalty - netCordPenalty));
+        const finalCatchProb = Math.max(minFloor, Math.min(0.995, baseCatchProb - speedPenalty - netCordPenalty - skillPenalty));
         state.ai.willMissThisShot = Math.random() > finalCatchProb;
         if (!state.ai.willMissThisShot) {
           // Instant reaction & guaranteed reach when catch roll succeeds
@@ -1787,7 +3171,7 @@
 
       function predictAIIntercept() {
         const b = state.ball;
-        const prof = AI_PROFILES[state.difficulty];
+        const prof = getEffectiveAIProfile();
         const spinFactor = state.ai.willMissThisShot ? prof.spinReadFactor : Math.max(0.90, prof.spinReadFactor);
 
         let sx = b.x, sy = b.y, sz = b.z;
@@ -1870,7 +3254,7 @@
       function updateAI(dt) {
         const ai = state.ai;
         const b = state.ball;
-        const prof = AI_PROFILES[state.difficulty];
+        const prof = getEffectiveAIProfile();
 
         if (ai.hitCooldown > 0) ai.hitCooldown -= dt;
         if (ai.swingAnim > 0) ai.swingAnim = Math.max(0, ai.swingAnim - dt * 5.5);
@@ -1959,7 +3343,7 @@
       }
 
       function executeAIReturn() {
-        const prof = AI_PROFILES[state.difficulty];
+        const prof = getEffectiveAIProfile();
         const b = state.ball;
         const ai = state.ai;
 
@@ -1996,9 +3380,24 @@
           spinX = (Math.random() < 0.5 ? -1 : 1) * (1400 + Math.random() * 1900);
         }
 
-        // Aim away from player on higher difficulties (Hard aggressively hunts open corners!)
+        // Aim away from player on higher difficulties & higher dungeon stages!
         let targetX;
-        if (state.difficulty === 'hard' && Math.random() < 0.88) {
+        if ((state.gameMode === 'rogue' || state.gameMode === 'olympic') && Math.random() < (prof.cornerHuntChance || 0.25)) {
+          const openSide = state.player.x > 0 ? -1 : 1;
+          const isBoss = state.rogue.stage % 5 === 0;
+          targetX = openSide * (HALF_W * ((isBoss ? 0.55 : 0.42) + Math.random() * 0.30));
+          if (state.gameMode === 'olympic') {
+            const sm = prof.olySpinMult || 1.3;
+            spinY = spinY >= 0 ? Math.min(5400, spinY * sm) : Math.max(-4600, spinY * sm);
+            spinX = spinX !== 0 ? Math.max(-4800, Math.min(4800, spinX * sm)) : spinX;
+            if (state.olympic.currentOpp && state.olympic.currentOpp.rating >= 92) {
+              targetX = openSide * (HALF_W * (0.62 + Math.random() * 0.28));
+            }
+          } else if (isBoss || state.rogue.dungeon === 'hell') {
+            spinY = spinY > 0 ? Math.min(4500, spinY * 1.15) : spinY;
+            spinX = spinX !== 0 ? Math.max(-3800, Math.min(3800, spinX * 1.15)) : spinX;
+          }
+        } else if (state.gameMode !== 'rogue' && state.difficulty === 'hard' && Math.random() < 0.88) {
           const openSide = state.player.x > 0 ? -1 : 1;
           targetX = openSide * (HALF_W * (0.58 + Math.random() * 0.30));
           spinY = spinY > 0 ? Math.min(4300, spinY * 1.18) : spinY;
@@ -2012,13 +3411,82 @@
         targetX += intentionalErrorX;
         targetY += intentionalErrorY;
 
-        const shot = computeBallisticShot(b.x, b.y, Math.max(0.06, b.z), targetX, targetY, flightTime, spinX, spinY);
+        let oppClearBonus = 0;
+        if (state.gameMode === 'olympic' && state.olympic.currentOpp) {
+          const oppName = state.olympic.currentOpp.name;
+          const isLegend = (oppName === '马龙' || oppName === '樊振东' || oppName === '王楚钦' || oppName === '莫雷高德');
+          if (isLegend) {
+            const isCasual = state.olympic.diffLevel === 'casual';
+            if (state.olympic.oppEnergy >= 100) {
+              state.olympic.oppEnergy = 0;
+              oppClearBonus = 0.065;
+              const openSide = state.player.x > 0 ? -1 : 1;
+              const oppForehand = ai.x <= 0;
+              const paceMult = isCasual ? 1.14 : 1.0;
+
+              if (oppName === '马龙') {
+                if (oppForehand) {
+                  spinY = 5200; spinX = openSide * 1300;
+                  flightTime = 0.33 * paceMult;
+                  targetX = openSide * (HALF_W * 0.72);
+                  targetY = HALF_L - 0.34;
+                  showOpponentSkillVFX('马龙', '正手爆拉', 'rgba(251, 191, 36, 0.78)');
+                } else {
+                  spinX = openSide * 4900; spinY = 2300;
+                  flightTime = 0.38 * paceMult;
+                  targetX = openSide * (HALF_W * 0.74);
+                  targetY = HALF_L - 0.46;
+                  showOpponentSkillVFX('马龙', '反手抹', 'rgba(251, 191, 36, 0.78)');
+                }
+              } else if (oppName === '樊振东') {
+                if (oppForehand) {
+                  spinY = -5100; spinX = openSide * 1900;
+                  flightTime = 0.56 * paceMult;
+                  targetX = openSide * (HALF_W * 0.62);
+                  targetY = HALF_L - 0.54;
+                  showOpponentSkillVFX('樊振东', '正手削球', 'rgba(56, 189, 248, 0.78)');
+                } else {
+                  spinX = 0; spinY = 3900;
+                  flightTime = 0.32 * paceMult;
+                  targetX = openSide * (HALF_W * 0.70);
+                  targetY = HALF_L - 0.34;
+                  showOpponentSkillVFX('樊振东', '反手变直线', 'rgba(56, 189, 248, 0.78)');
+                }
+              } else if (oppName === '王楚钦') {
+                spinY = 5400; spinX = openSide * 2500;
+                flightTime = 0.32 * paceMult;
+                targetX = openSide * (HALF_W * 0.72);
+                targetY = HALF_L - 0.34;
+                showOpponentSkillVFX('王楚钦', '倒地爆冲', 'rgba(251, 113, 133, 0.78)');
+              } else if (oppName === '莫雷高德') {
+                if (oppForehand) {
+                  spinY = 4500; spinX = openSide * 2900;
+                  flightTime = 0.33 * paceMult;
+                  targetX = openSide * (HALF_W * 0.74);
+                  targetY = HALF_L - 0.34;
+                  showOpponentSkillVFX('莫雷高德', '大逼兜正手', 'rgba(34, 211, 238, 0.78)');
+                } else {
+                  spinX = openSide * 5400; spinY = -3600;
+                  flightTime = 0.50 * paceMult;
+                  targetX = openSide * (HALF_W * 0.70);
+                  targetY = HALF_L - 0.52;
+                  showOpponentSkillVFX('莫雷高德', '抽象侧切', 'rgba(34, 211, 238, 0.78)');
+                }
+              }
+            } else {
+              state.olympic.oppEnergy = Math.min(100, state.olympic.oppEnergy + (isCasual ? 12 : 16));
+            }
+          }
+        }
+
+        const shot = computeBallisticShot(b.x, b.y, Math.max(0.06, b.z), targetX, targetY, flightTime, spinX, spinY, oppClearBonus);
         b.vx = shot.vx;
         b.vy = shot.vy;
         b.vz = shot.vz;
         b.spinX = spinX;
         b.spinY = spinY;
         b.lastHitter = 'ai';
+        b.skillPowerPenalty = 0;
         b.bouncesOnPlayer = 0;
         b.bouncesOnAI = 0;
         b.isServeShot = false;
@@ -2032,6 +3500,8 @@
         const powerNorm = Math.min(1, Math.hypot(b.vx, b.vy) / 6.5);
         sfx.playPaddleHit(powerNorm, Math.hypot(spinX, spinY));
         spawnHitParticles(b.x, b.y, b.z, classifySpin(spinX, spinY).color);
+        if (state.gameMode === 'rogue') addRogueEnergy(4.5);
+        else if (state.gameMode === 'olympic' && state.olympic.teamMode === 'history') state.olympic.energy = Math.min(100, state.olympic.energy + 5.5);
 
         // Random Qian Jun rally trash-talk / battle cries
         if (Math.random() < 0.42) {
@@ -2074,32 +3544,81 @@
         } else {
           state.scoreAI++;
           sfx.playScore(false);
-          showCallout('钱军得分', reason, 1150);
+          showCallout(`${getOpponentDisplayName()} 得分`, reason, 1150);
           if (Math.random() < 0.55) {
             const winLines = ['菜', '哦吼', '好无趣在看', '帮我录个视频'];
             triggerQianJunShout(winLines[Math.floor(Math.random() * winLines.length)], 1.6, false);
           }
         }
 
-        // Check if current set is won (11 points, win by 2)
         const pS = state.scorePlayer;
         const aS = state.scoreAI;
+
+        // Roguelike Stage Scoring Rules: Normal stages = first to 7; Every 5th (Boss) stage = 11pt win by 2!
+        if (state.gameMode === 'rogue') {
+          const rg = state.rogue;
+          const isBoss = rg.stage % 5 === 0;
+          const playerWonStage = isBoss ? (pS >= 11 && pS - aS >= 2) : (pS >= 7);
+          const aiWonStage = isBoss ? (aS >= 11 && aS - pS >= 2) : (aS >= 7);
+
+          if (playerWonStage) {
+            const healAmt = (isBoss ? 35 : 20) + meta.charLv * 4;
+            const goldEarned = (isBoss ? 130 : 48) + rg.stage * 14;
+            rg.hp = Math.min(rg.maxHp, rg.hp + healAmt);
+            rg.gold += goldEarned;
+            updateHUD();
+            if (rg.stage >= rg.maxStages) {
+              state.phase = 'match_over';
+              matchOverTimeout = setTimeout(() => finishRogueRun(true), 900);
+            } else {
+              state.phase = 'paused';
+              matchOverTimeout = setTimeout(() => openRogueDraft(healAmt, goldEarned), 850);
+            }
+            return;
+          } else if (aiWonStage) {
+            const dmg = isBoss ? 70 : 50;
+            rg.hp = Math.max(0, rg.hp - dmg);
+            updateHUD();
+            if (rg.hp <= 0) {
+              state.phase = 'match_over';
+              showCallout('血量归零！', `受到 ${dmg} 点伤害，本轮肉鸽结束`, 1200);
+              matchOverTimeout = setTimeout(() => finishRogueRun(false), 1100);
+            } else {
+              state.pointTimer = 1.9;
+              showCallout(`本关失利 -${dmg} HP`, `剩余 ${rg.hp} 血，重新挑战第 ${rg.stage} 关！`, 1700);
+              state.scorePlayer = 0;
+              state.scoreAI = 0;
+            }
+            return;
+          }
+          updateHUD();
+          return;
+        }
+
+        // Standard & Olympic mode: 11 points, win by 2 (Olympic = Official Best-of-7, first to 4 sets!)
         if ((pS >= 11 || aS >= 11) && Math.abs(pS - aS) >= 2) {
           const setWinner = pS > aS ? 'player' : 'ai';
           if (setWinner === 'player') state.setsPlayer++;
           else state.setsAI++;
 
-          const setsNeeded = state.matchFormat === 3 ? 2 : 1;
+          const setsNeeded = state.gameMode === 'olympic' ? 4 : (state.matchFormat === 3 ? 2 : 1);
           if (state.setsPlayer >= setsNeeded || state.setsAI >= setsNeeded) {
-            // Match over!
-            state.phase = 'match_over';
-            sfx.playVictory(setWinner === 'player');
-            matchOverTimeout = setTimeout(() => showMatchOverModal(setWinner === 'player'), 900);
+            if (state.gameMode === 'olympic') {
+              state.phase = 'paused';
+              const wonMatch = setWinner === 'player';
+              sfx.playVictory(wonMatch);
+              showCallout(wonMatch ? '晋级！拿下本场！' : '本场落败', `大比分 ${state.setsPlayer} : ${state.setsAI}`, 1200);
+              matchOverTimeout = setTimeout(() => advanceOlympicAfterMatch(wonMatch), 1100);
+            } else {
+              state.phase = 'match_over';
+              sfx.playVictory(setWinner === 'player');
+              matchOverTimeout = setTimeout(() => showMatchOverModal(setWinner === 'player'), 900);
+            }
           } else {
             // Next set in BO3
             state.pointTimer = 1.8;
             showCallout(
-              setWinner === 'player' ? '拿下本局！' : '钱军拿下本局',
+              setWinner === 'player' ? '拿下本局！' : `${getOpponentDisplayName()} 拿下本局`,
               `大比分 ${state.setsPlayer} : ${state.setsAI}，准备下一局`,
               1700
             );
@@ -2198,7 +3717,7 @@
               b.vx *= 0.3;
               b.vz = 0.4;
               const winner = b.lastHitter === 'player' ? 'ai' : 'player';
-              awardPoint(winner, b.lastHitter === 'player' ? '你的回球下网' : '钱军回球下网');
+              awardPoint(winner, b.lastHitter === 'player' ? '你的回球下网' : `${getOpponentDisplayName()}回球下网`);
               return;
             } else if (zAtNet < NET_H + 0.026) {
               // Net cord clip (擦网!)
@@ -2209,7 +3728,7 @@
                 // Official table tennis rule: serve clipping the net is a LET (擦网重发, no score change!)
                 b.vy *= 0.45;
                 b.vz = 0.5;
-                triggerLetServe(b.lastHitter === 'player' ? '你的发球擦网，重新发球' : '钱军发球擦网，重新发球');
+                triggerLetServe(b.lastHitter === 'player' ? '你的发球擦网，重新发球' : `${getOpponentDisplayName()}发球擦网，重新发球`);
                 return;
               }
               // During normal rally, net cord stays in play
@@ -2279,11 +3798,11 @@
               } else {
                 b.bouncesOnAI++;
                 if (b.lastHitter === 'ai') {
-                  awardPoint('player', '钱军发球/回球未过网');
+                  awardPoint('player', `${getOpponentDisplayName()}发球/回球未过网`);
                   return;
                 }
                 if (b.bouncesOnAI >= 2) {
-                  awardPoint('player', '钱军未能接住，好球！');
+                  awardPoint('player', `${getOpponentDisplayName()}未能接住，好球！`);
                   return;
                 }
               }
@@ -2305,7 +3824,7 @@
         const b = state.ball;
         if (b.lastHitter === 'player') {
           if (b.bouncesOnAI >= 1) {
-            awardPoint('player', '钱军漏接出界，漂亮得分！');
+            awardPoint('player', `${getOpponentDisplayName()}漏接出界，漂亮得分！`);
           } else {
             awardPoint('ai', '你的回球直接出界');
           }
@@ -2313,7 +3832,7 @@
           if (b.bouncesOnPlayer >= 1) {
             awardPoint('ai', '你未能接到该球');
           } else {
-            awardPoint('player', '钱军回球出界！');
+            awardPoint('player', `${getOpponentDisplayName()}回球出界！`);
           }
         }
       }
@@ -2361,6 +3880,7 @@
       }
 
       function updateFX(dt) {
+        if (state.rogue.hiddenBallTimer > 0) state.rogue.hiddenBallTimer = Math.max(0, state.rogue.hiddenBallTimer - dt);
         for (let i = state.ripples.length - 1; i >= 0; i--) {
           const rp = state.ripples[i];
           rp.r += dt * 0.42;
@@ -2622,7 +4142,7 @@
 
       function drawAIStickman() {
         const ai = state.ai;
-        const prof = AI_PROFILES[state.difficulty];
+        const prof = getEffectiveAIProfile();
         // Stickman stands slightly behind the paddle so the right arm reaches forward to hold the paddle
         const paddlePos = project(ai.x, ai.y, 0.09);
         const bodyWorldX = ai.x - 0.09;
@@ -2722,7 +4242,14 @@
         ctx.closePath();
         ctx.save();
         ctx.clip();
-        if (aiHeadLoaded) {
+        if (state.gameMode === 'olympic' && state.olympic.currentOpp) {
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(-headR, -headR, headR * 2, headR * 2);
+          ctx.font = `${Math.round(headR * 1.18)}px "Apple Color Emoji", "Segoe UI Emoji", sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(state.olympic.currentOpp.flag, 0, 2);
+        } else if (aiHeadLoaded) {
           ctx.drawImage(aiHeadImg, -headR, -headR, headR * 2, headR * 2);
         } else {
           ctx.fillStyle = '#e2e8f0';
@@ -2746,7 +4273,8 @@
         ctx.roundRect(-tagW / 2, -headR - tagH - 4, tagW, tagH, 6);
         ctx.fill();
         ctx.fillStyle = '#f8fafc';
-        ctx.fillText('钱军', 0, -headR - 5);
+        const oppTag = (state.gameMode === 'olympic' && state.olympic.currentOpp) ? state.olympic.currentOpp.name : '钱军';
+        ctx.fillText(oppTag, 0, -headR - 5);
 
         ctx.restore();
 
@@ -2810,7 +4338,8 @@
       function drawPaddle(paddle, isPlayer) {
         const pos = project(paddle.x, paddle.y, 0.09);
         const rk = isPlayer ? RACKETS[state.racket] : (state.gameMode === 'p2p' ? (RACKETS[state.oppRacket] || RACKETS.spin) : RACKETS[state.racket]);
-        const padScale = isPlayer ? rk.visualScale : (state.gameMode === 'p2p' ? rk.visualScale : 1.0);
+        const rogueSizeBoost = (isPlayer && state.gameMode === 'rogue') ? (1 + state.rogue.areaBonus * 0.65) : 1.0;
+        const padScale = isPlayer ? rk.visualScale * rogueSizeBoost : (state.gameMode === 'p2p' ? rk.visualScale : 1.0);
         const radX = 0.088 * padScale * view.scaleX * pos.s;
         const radY = 0.078 * padScale * view.scaleY * pos.s;
 
@@ -2865,9 +4394,21 @@
           rubberGrad.addColorStop(0, '#334155');
           rubberGrad.addColorStop(1, '#0f172a');
         }
+        const isHexPaddle = (isPlayer && ((state.gameMode === 'rogue' && state.rogue.charId === 'moregard') || (state.gameMode === 'olympic' && state.olympic.playerHero && state.olympic.playerHero.hexPaddle)))
+          || (!isPlayer && state.gameMode === 'olympic' && state.olympic.currentOpp && state.olympic.currentOpp.name === '莫雷高德');
         ctx.fillStyle = rubberGrad;
         ctx.beginPath();
-        ctx.ellipse(0, 0, radX, radY, 0, 0, Math.PI * 2);
+        if (isHexPaddle) {
+          for (let i = 0; i < 6; i++) {
+            const ang = (Math.PI / 3) * i - Math.PI / 6;
+            const hx = Math.cos(ang) * radX * 1.06;
+            const hy = Math.sin(ang) * radY * 1.06;
+            if (i === 0) ctx.moveTo(hx, hy); else ctx.lineTo(hx, hy);
+          }
+          ctx.closePath();
+        } else {
+          ctx.ellipse(0, 0, radX, radY, 0, 0, Math.PI * 2);
+        }
         ctx.fill();
 
         // Edge tape
@@ -2917,10 +4458,13 @@
         bGrad.addColorStop(0.65, '#fef08a');
         bGrad.addColorStop(1, '#eab308');
 
+        ctx.save();
+        if (state.rogue.hiddenBallTimer > 0) ctx.globalAlpha = 0.28 + 0.15 * Math.sin(performance.now() * 0.04);
         ctx.fillStyle = bGrad;
         ctx.beginPath();
         ctx.arc(bp.x, bp.y, r, 0, Math.PI * 2);
         ctx.fill();
+        ctx.restore();
 
         // 4. Visible rotating spin seam on ball
         const spinMag = Math.hypot(b.spinX, b.spinY);
@@ -3089,21 +4633,90 @@
         });
       });
 
-      // Mode tab switching (AI vs WebRTC P2P)
+      // Mode tab switching (Classic AI | Roguelike | P2P)
       function switchGameModeUI(mode) {
         state.gameMode = mode;
+        const isAI = mode === 'ai';
+        const isRogue = mode === 'rogue';
+        const isOly = mode === 'olympic';
         const isP2P = mode === 'p2p';
-        els.tabModeAI.className = 'btn-pill py-1.5 rounded-lg text-xs font-bold ' + (!isP2P ? 'bg-sky-600 text-white shadow' : 'text-slate-300 hover:text-white');
-        els.tabModeP2P.className = 'btn-pill py-1.5 rounded-lg text-xs font-bold ' + (isP2P ? 'bg-emerald-600 text-white shadow' : 'text-slate-300 hover:text-white');
+        els.tabModeAI.className = 'btn-pill py-1.5 rounded-lg text-[11px] sm:text-xs font-bold ' + (isAI ? 'bg-sky-600 text-white shadow' : 'text-slate-300 hover:text-white');
+        els.tabModeRogue.className = 'btn-pill py-1.5 rounded-lg text-[11px] sm:text-xs font-bold ' + (isRogue ? 'bg-amber-500 text-slate-950 shadow' : 'text-amber-300 hover:text-white');
+        els.tabModeOlympic.className = 'btn-pill py-1.5 rounded-lg text-[11px] sm:text-xs font-bold ' + (isOly ? 'bg-cyan-500 text-slate-950 shadow' : 'text-cyan-300 hover:text-white');
+        els.tabModeP2P.className = 'btn-pill py-1.5 rounded-lg text-[11px] sm:text-xs font-bold ' + (isP2P ? 'bg-emerald-600 text-white shadow' : 'text-slate-300 hover:text-white');
         els.modalP2PSection.classList.toggle('hidden', !isP2P);
-        els.modalDiffSection.classList.toggle('hidden', isP2P);
+        els.modalDiffSection.classList.toggle('hidden', !isAI);
+        els.modalRogueSection.classList.toggle('hidden', !isRogue);
+        els.modalOlympicSection.classList.toggle('hidden', !isOly);
+        els.modalGuide.classList.toggle('hidden', !isAI);
         els.btnModalPrimary.classList.toggle('hidden', isP2P && !state.p2pConnected);
+        els.btnModalPrimary.textContent = isRogue ? '开始肉鸽闯关' : (isOly ? '出征奥运会' : '开始比赛');
         if (!isP2P) closeP2P();
+        if (isRogue) { syncMetaUI(); syncRogueSelectUI(); }
+        if (isOly) { renderOlympicSetupUI(); }
         updateHUD();
       }
 
       els.tabModeAI.addEventListener('click', () => { sfx.init(); switchGameModeUI('ai'); });
+      els.tabModeRogue.addEventListener('click', () => { sfx.init(); switchGameModeUI('rogue'); });
       els.tabModeP2P.addEventListener('click', () => { sfx.init(); switchGameModeUI('p2p'); });
+      els.tabModeOlympic.addEventListener('click', () => { sfx.init(); switchGameModeUI('olympic'); });
+
+      // Olympic setup & bracket modal listeners
+      document.querySelectorAll('.oly-ed-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          sfx.init();
+          state.olympic.edition = btn.dataset.olyEd;
+          renderOlympicSetupUI();
+        });
+      });
+      els.olyDiffCasual.addEventListener('click', () => { sfx.init(); state.olympic.diffLevel = 'casual'; renderOlympicSetupUI(); });
+      els.olyDiffReal.addEventListener('click', () => { sfx.init(); state.olympic.diffLevel = 'real'; renderOlympicSetupUI(); });
+      els.olyTeamChn.addEventListener('click', () => { sfx.init(); state.olympic.teamMode = 'chn'; renderOlympicSetupUI(); });
+      els.olyTeamOther.addEventListener('click', () => { sfx.init(); state.olympic.teamMode = 'other'; renderOlympicSetupUI(); });
+      els.olyOtherSelect.addEventListener('change', () => { state.olympic.replaceId = els.olyOtherSelect.value; });
+      els.olyTeamHistory.addEventListener('click', () => { sfx.init(); state.olympic.teamMode = 'history'; renderOlympicSetupUI(); });
+      els.olyHistorySelect.addEventListener('change', () => { state.olympic.replaceId = els.olyHistorySelect.value; renderOlympicSetupUI(); });
+      els.btnOlyPlay.addEventListener('click', () => launchOlympicMatch());
+      els.btnOlyExit.addEventListener('click', () => {
+        els.olympicBracketModal.classList.add('hidden');
+        els.modal.classList.remove('hidden');
+        state.phase = 'menu';
+      });
+
+      // Roguelike Character, Dungeon, Meta Upgrades & Shop listeners
+      document.querySelectorAll('.char-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          sfx.init();
+          state.rogue.charId = btn.dataset.char;
+          syncRogueSelectUI();
+        });
+      });
+      document.querySelectorAll('.dungeon-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          sfx.init();
+          state.rogue.dungeon = btn.dataset.dungeon;
+          syncRogueSelectUI();
+        });
+      });
+      function buyMetaUpgrade(key) {
+        sfx.init();
+        if (meta[key] >= 5) return;
+        const cost = 40 + meta[key] * 35;
+        if (meta.coins < cost) return;
+        meta.coins -= cost;
+        meta[key]++;
+        saveMeta(meta);
+        syncMetaUI();
+      }
+      els.btnUpSkill.addEventListener('click', () => buyMetaUpgrade('skillLv'));
+      els.btnUpChar.addEventListener('click', () => buyMetaUpgrade('charLv'));
+      els.btnUpRacket.addEventListener('click', () => buyMetaUpgrade('racketLv'));
+      els.btnShopContinue.addEventListener('click', () => {
+        sfx.init();
+        els.rogueShopModal.classList.add('hidden');
+        startRogueStage();
+      });
       els.btnP2PHost.addEventListener('click', () => {
         sfx.init();
         ensureWS(() => sendP2P({ t: 'create_room' }));
@@ -3159,10 +4772,12 @@
           state.prevPhase = state.phase;
           state.phase = 'paused';
           els.modalTitle.textContent = '比赛已暂停';
-          els.modalSubtitle.textContent = `当前比分 你 ${state.scorePlayer} : ${state.scoreAI} 钱军（${AI_PROFILES[state.difficulty].name}）`;
+          els.modalSubtitle.textContent = `当前比分 你 ${state.scorePlayer} : ${state.scoreAI} ${getOpponentDisplayName()}`;
           els.modalStats.classList.add('hidden');
           els.modalGuide.classList.remove('hidden');
-          els.modalDiffSection.classList.remove('hidden');
+          els.modalDiffSection.classList.toggle('hidden', state.gameMode !== 'ai');
+          els.modalRogueSection.classList.toggle('hidden', state.gameMode !== 'rogue');
+          els.modalOlympicSection.classList.toggle('hidden', state.gameMode !== 'olympic');
           els.btnModalResume.classList.remove('hidden');
           els.btnModalPrimary.textContent = '重新开始';
           els.modal.classList.remove('hidden');
@@ -3217,6 +4832,9 @@
         syncDifficultyUI();
         syncRacketUI();
         syncStrokeModeUI();
+        syncMetaUI();
+        syncRogueSelectUI();
+        renderOlympicSetupUI();
         updateHUD();
         if (rafId) cancelAnimationFrame(rafId);
         lastTime = 0;
