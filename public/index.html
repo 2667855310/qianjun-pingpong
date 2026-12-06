@@ -1695,11 +1695,17 @@
             executeGuestServeOnHost();
           }
         } else if (msg.t === 'st' && state.p2pRole === 'guest') {
-          // Host authoritative state mirrored to Guest's bottom-player view!
+          // Host authoritative state mirrored to Guest's bottom-player view with smooth reconciliation!
           const b = state.ball;
-          b.x = -msg.bx;
-          b.y = -msg.by;
-          b.z = msg.bz;
+          const tx = -msg.bx, ty = -msg.by, tz = msg.bz;
+          const err = Math.hypot(tx - b.x, ty - b.y);
+          if (err > 0.38 || msg.ph !== 'rally' || state.phase !== 'rally') {
+            b.x = tx; b.y = ty; b.z = tz;
+          } else {
+            b.x += (tx - b.x) * 0.42;
+            b.y += (ty - b.y) * 0.42;
+            b.z += (tz - b.z) * 0.48;
+          }
           b.vx = -msg.bvx;
           b.vy = -msg.bvy;
           b.vz = msg.bvz;
@@ -1707,20 +1713,16 @@
           b.spinY = msg.sy;
           b.lastHitter = msg.lh === 'player' ? 'ai' : (msg.lh === 'ai' ? 'player' : null);
 
-          const spinColor = classifySpin(b.spinX, b.spinY).trail;
-          b.trail.push({ x: b.x, y: b.y, z: b.z, color: spinColor });
-          if (b.trail.length > 22) b.trail.shift();
-
-          // Host paddle appears on top (state.ai) for Guest
-          state.ai.x = -msg.hx;
-          state.ai.y = -msg.hy;
+          // Host paddle appears on top (state.ai) for Guest — smoothly interpolated in update()!
+          state.ai.targetX = -msg.hx;
+          state.ai.targetY = -msg.hy;
           state.ai.vx = -msg.hvx;
           state.ai.vy = -msg.hvy;
-          state.ai.swingAnim = msg.hs;
+          state.ai.swingAnim = Math.max(state.ai.swingAnim, msg.hs);
           state.player.swingAnim = Math.max(state.player.swingAnim, msg.gs);
 
+          const scoreChanged = (state.scorePlayer !== msg.sa || state.scoreAI !== msg.sp || state.phase !== msg.ph || state.rallyCount !== msg.rc);
           state.phase = msg.ph;
-          // Swap scores so Guest always sees their own score as "你"
           state.scorePlayer = msg.sa;
           state.scoreAI = msg.sp;
           state.setsPlayer = msg.sta;
@@ -1729,7 +1731,10 @@
           state.rallyCount = msg.rc;
           if (msg.hr && RACKETS[msg.hr]) state.oppRacket = msg.hr;
           if (msg.ph === 'serve') b.trail = [];
-          updateHUD();
+          if (scoreChanged || performance.now() - (p2p.lastHudSync || 0) > 90) {
+            p2p.lastHudSync = performance.now();
+            updateHUD();
+          }
         } else if (msg.t === 'ev' && state.p2pRole === 'guest') {
           if (msg.k === 'bounce') {
             sfx.playBounce(msg.v || 0.7);
@@ -4095,9 +4100,25 @@
 
         const nowMs = performance.now();
 
-        // Guest in P2P mode: send local paddle + spin state to Host; Host drives physics!
+        // Guest in P2P mode: run local 60fps visual extrapolation + smooth opponent paddle interpolation!
         if (state.gameMode === 'p2p' && state.p2pRole === 'guest') {
-          if (state.p2pConnected && nowMs - p2p.lastSendTime > 18) {
+          state.ai.x += (state.ai.targetX - state.ai.x) * Math.min(1, dt * 26);
+          state.ai.y += (state.ai.targetY - state.ai.y) * Math.min(1, dt * 26);
+          if (state.ai.swingAnim > 0) state.ai.swingAnim = Math.max(0, state.ai.swingAnim - dt * 5.5);
+          if (state.phase === 'rally') {
+            const b = state.ball;
+            const spdY = Math.abs(b.vy);
+            b.vx += MAGNUS_SIDE * b.spinX * spdY * dt;
+            b.vz += (GRAVITY - MAGNUS_TOP * b.spinY * spdY) * dt;
+            const drag = 1 - 0.08 * dt;
+            b.vx *= drag; b.vy *= drag;
+            b.x += b.vx * dt; b.y += b.vy * dt; b.z = Math.max(BALL_R, b.z + b.vz * dt);
+            b.spinPhase += (Math.hypot(b.spinX, b.spinY) * 0.008 + 5) * dt;
+            const sc = classifySpin(b.spinX, b.spinY).trail;
+            b.trail.push({ x: b.x, y: b.y, z: b.z, color: sc });
+            if (b.trail.length > 22) b.trail.shift();
+          }
+          if (state.p2pConnected && nowMs - p2p.lastSendTime > 24) {
             p2p.lastSendTime = nowMs;
             sendP2P({
               t: 'in',
@@ -4157,7 +4178,7 @@
 
         // Host broadcasts authoritative state to Guest at ~45Hz
         if (state.gameMode === 'p2p' && state.p2pRole === 'host' && state.p2pConnected) {
-          if (nowMs - p2p.lastSendTime > 20) {
+          if (nowMs - p2p.lastSendTime > 26) {
             p2p.lastSendTime = nowMs;
             const b = state.ball;
             sendP2P({

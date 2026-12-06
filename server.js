@@ -62,6 +62,7 @@ function cleanupSocket(ws) {
 }
 
 wss.on('connection', (ws) => {
+  if (ws._socket && ws._socket.setNoDelay) ws._socket.setNoDelay(true);
   ws.isAlive = true;
   ws.roomCode = null;
   ws.role = null;
