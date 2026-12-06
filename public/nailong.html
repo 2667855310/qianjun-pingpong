@@ -412,6 +412,18 @@
             <span class="text-xs font-bold text-emerald-400">4 位房间号实时联机</span>
             <span id="p2p-status-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 font-semibold">未连接</span>
           </div>
+          <div class="flex items-center justify-between gap-2 bg-slate-950/70 px-2.5 py-1.5 rounded-lg border border-slate-800">
+            <label for="p2p-player-char" class="text-[11px] font-semibold text-amber-300 shrink-0">联机角色</label>
+            <select id="p2p-player-char" class="flex-1 bg-slate-900 border border-slate-700 rounded-md px-2 py-1 text-[11px] text-slate-100 outline-none focus:border-emerald-400">
+              <option value="none">默认玩家（无技能）</option>
+              <option value="malong">马龙（正手爆拉 / 反手抹）</option>
+              <option value="fanzhendong">樊振东（正手重炮 / 反手变直线）</option>
+              <option value="wangchuqin">王楚钦（遮挡发球 / 倒地爆冲）</option>
+              <option value="moregard">莫雷高德（六边形拍 · 抽象侧切 / 大逼兜）</option>
+              <option value="flebrun">F·勒布伦（直板 · 近台摆速 3回合）</option>
+              <option value="linshidong">林诗栋（反手爆抽 / 精准格挡）</option>
+            </select>
+          </div>
           <div class="bg-slate-950/70 rounded-xl p-2.5 border border-slate-800 space-y-2">
             <div class="flex items-center justify-between gap-2">
               <span class="text-xs font-semibold text-indigo-300">我是房主 · 创建房间</span>
@@ -1033,6 +1045,12 @@
         oppRapidHits: 0,
         racket: 'spin',         // 'spin' | 'speed' | 'large'
         oppRacket: 'spin',      // remote player's selected racket in P2P mode
+        p2pChar: 'none',        // local player's selected character in P2P mode
+        oppChar: 'none',        // remote player's selected character in P2P mode
+        p2pEnergy: 0,
+        oppEnergy: 0,
+        guestRapidHits: 0,
+        guestBlockHits: 0,
         gameMode: 'ai',         // 'ai' | 'p2p'
         p2pRole: null,          // 'host' | 'guest'
         p2pConnected: false,
@@ -1338,7 +1356,8 @@
         olyHistorySelect: document.getElementById('oly-history-select'),
         olyHistoryInfo: document.getElementById('oly-history-info'),
         classicPlayerChar: document.getElementById('classic-player-char'),
-        classicOppChar: document.getElementById('classic-opp-char')
+        classicOppChar: document.getElementById('classic-opp-char'),
+        p2pPlayerChar: document.getElementById('p2p-player-char')
       };
 
       let calloutTimeout = null;
@@ -1401,7 +1420,19 @@
         // Sync slim Roguelike / Olympic Historical Skill HUD bar
         const inOlyHist = (state.gameMode === 'olympic' && state.olympic.teamMode === 'history' && !!state.olympic.playerHero);
         const inClassicHero = (state.gameMode === 'ai' && state.classicPlayerChar !== 'none' && !!ROGUE_CHARS[state.classicPlayerChar]);
-        els.rogueHudBar.classList.toggle('hidden', !inRogue && !inOlyHist && !inClassicHero);
+        const inP2PHero = (state.gameMode === 'p2p' && state.p2pChar !== 'none' && !!ROGUE_CHARS[state.p2pChar]);
+        els.rogueHudBar.classList.toggle('hidden', !inRogue && !inOlyHist && !inClassicHero && !inP2PHero);
+        if (inP2PHero) {
+          const ch = ROGUE_CHARS[state.p2pChar];
+          els.rgStageBadge.textContent = state.p2pConnected ? '联机对战' : '联机准备';
+          els.rgCharBadge.textContent = ch.name;
+          els.rgCharBadge.style.color = ch.color;
+          els.rgHpFill.style.width = '100%';
+          els.rgHpText.textContent = `VS ${getOpponentDisplayName()}`;
+          els.rgEnergyFill.style.width = `${Math.max(0, Math.min(100, state.p2pEnergy))}%`;
+          els.rgEnergyText.textContent = `${Math.round(state.p2pEnergy)}%`;
+          els.rgGold.textContent = ch.skillFore === ch.skillBack ? ch.skillFore : `${ch.skillFore}/${ch.skillBack}`;
+        }
         if (inClassicHero) {
           const ch = ROGUE_CHARS[state.classicPlayerChar];
           els.rgStageBadge.textContent = `自定义对决 · ${AI_PROFILES[state.difficulty].name}`;
@@ -1625,7 +1656,7 @@
       // ========================
       // 4B. WEBSOCKET 4-DIGIT ROOM MULTIPLAYER
       // ========================
-      const p2p = { ws: null, roomCode: '', lastSendTime: 0, lastPingSent: 0 };
+      const p2p = { ws: null, roomCode: '', lastSendTime: 0, lastPingSent: 0, lastHudSync: 0 };
       function setP2PMessage(msg, isError = false) {
         if (!msg) { els.p2pMsg.classList.add('hidden'); return; }
         els.p2pMsg.textContent = msg;
@@ -1663,7 +1694,7 @@
             try {
               const msg = JSON.parse(ev.data);
               if (msg.t === 'room_created') { p2p.roomCode = msg.code; state.p2pRole = 'host'; els.wsRoomCodeDisplay.textContent = msg.code; els.p2pHostBox.classList.remove('hidden'); setP2PBadge(`房间 ${msg.code} 等待加入`, 'bg-indigo-600 text-white'); setP2PMessage(`房间 ${msg.code} 已创建！好友输入此 4 位房号即可立刻开打。`); }
-              else if (msg.t === 'room_ready') { p2p.roomCode = msg.code; state.p2pRole = msg.role; state.p2pConnected = true; state.gameMode = 'p2p'; setP2PBadge(`房间 ${msg.code} 对战中`, 'bg-emerald-600 text-white'); setP2PMessage(''); sendP2P({ t: 'rk', r: state.racket }); if (state.p2pRole === 'host') startNewMatch(); else { els.modal.classList.add('hidden'); state.phase = 'serve'; showCallout('联机成功！', `已加入房间 ${msg.code}，准备开打`, 1400); } updateHUD(); }
+              else if (msg.t === 'room_ready') { p2p.roomCode = msg.code; state.p2pRole = msg.role; state.p2pConnected = true; state.gameMode = 'p2p'; setP2PBadge(`房间 ${msg.code} 对战中`, 'bg-emerald-600 text-white'); setP2PMessage(''); sendP2P({ t: 'rk', r: state.racket, c: state.p2pChar }); if (state.p2pRole === 'host') startNewMatch(); else { els.modal.classList.add('hidden'); state.phase = 'serve'; updateHUD(); resizeCanvas(); showCallout('联机成功！', `已加入房间 ${msg.code}，准备开打`, 1400); } updateHUD(); }
               else if (msg.t === 'room_error') { setP2PMessage(msg.msg || '加入房间失败', true); setP2PBadge('加入失败', 'bg-rose-600 text-white'); }
               else if (msg.t === 'peer_left') { state.p2pConnected = false; setP2PBadge('对手已离开', 'bg-rose-600 text-white'); showCallout('对手已离开房间', '可重新创建或切换其他模式', 2200); updateHUD(); }
               else handleP2PMessage(msg);
@@ -1678,6 +1709,8 @@
         if (!msg || !msg.t) return;
         if (msg.t === 'rk') {
           state.oppRacket = RACKETS[msg.r] ? msg.r : 'spin';
+          state.oppChar = (msg.c && (msg.c === 'none' || ROGUE_CHARS[msg.c])) ? msg.c : 'none';
+          updateHUD();
         } else if (msg.t === 'ping') {
           sendP2P({ t: 'pong', ts: msg.ts });
         } else if (msg.t === 'pong') {
@@ -1691,50 +1724,33 @@
           ai.vy = -msg.vy;
           state.remoteStrokeMode = msg.m || 'auto';
           if (msg.r && RACKETS[msg.r]) state.oppRacket = msg.r;
+          if (msg.c && (msg.c === 'none' || ROGUE_CHARS[msg.c])) state.oppChar = msg.c;
           if (msg.sv && state.phase === 'serve' && state.server === 'ai') {
             executeGuestServeOnHost();
           }
         } else if (msg.t === 'st' && state.p2pRole === 'guest') {
-          // Host authoritative state mirrored to Guest's bottom-player view with smooth reconciliation!
           const b = state.ball;
           const tx = -msg.bx, ty = -msg.by, tz = msg.bz;
           const err = Math.hypot(tx - b.x, ty - b.y);
-          if (err > 0.38 || msg.ph !== 'rally' || state.phase !== 'rally') {
-            b.x = tx; b.y = ty; b.z = tz;
-          } else {
-            b.x += (tx - b.x) * 0.42;
-            b.y += (ty - b.y) * 0.42;
-            b.z += (tz - b.z) * 0.48;
-          }
-          b.vx = -msg.bvx;
-          b.vy = -msg.bvy;
-          b.vz = msg.bvz;
-          b.spinX = -msg.sx;
-          b.spinY = msg.sy;
+          if (err > 0.38 || msg.ph !== 'rally' || state.phase !== 'rally') { b.x = tx; b.y = ty; b.z = tz; }
+          else { b.x += (tx - b.x) * 0.42; b.y += (ty - b.y) * 0.42; b.z += (tz - b.z) * 0.48; }
+          b.vx = -msg.bvx; b.vy = -msg.bvy; b.vz = msg.bvz;
+          b.spinX = -msg.sx; b.spinY = msg.sy;
           b.lastHitter = msg.lh === 'player' ? 'ai' : (msg.lh === 'ai' ? 'player' : null);
-
-          // Host paddle appears on top (state.ai) for Guest — smoothly interpolated in update()!
-          state.ai.targetX = -msg.hx;
-          state.ai.targetY = -msg.hy;
-          state.ai.vx = -msg.hvx;
-          state.ai.vy = -msg.hvy;
+          state.ai.targetX = -msg.hx; state.ai.targetY = -msg.hy;
+          state.ai.vx = -msg.hvx; state.ai.vy = -msg.hvy;
           state.ai.swingAnim = Math.max(state.ai.swingAnim, msg.hs);
           state.player.swingAnim = Math.max(state.player.swingAnim, msg.gs);
-
           const scoreChanged = (state.scorePlayer !== msg.sa || state.scoreAI !== msg.sp || state.phase !== msg.ph || state.rallyCount !== msg.rc);
-          state.phase = msg.ph;
-          state.scorePlayer = msg.sa;
-          state.scoreAI = msg.sp;
-          state.setsPlayer = msg.sta;
-          state.setsAI = msg.stp;
-          state.server = msg.srv === 'player' ? 'ai' : 'player';
-          state.rallyCount = msg.rc;
+          state.phase = msg.ph; state.scorePlayer = msg.sa; state.scoreAI = msg.sp;
+          state.setsPlayer = msg.sta; state.setsAI = msg.stp;
+          state.server = msg.srv === 'player' ? 'ai' : 'player'; state.rallyCount = msg.rc;
           if (msg.hr && RACKETS[msg.hr]) state.oppRacket = msg.hr;
+          if (msg.hc && (msg.hc === 'none' || ROGUE_CHARS[msg.hc])) state.oppChar = msg.hc;
+          if (typeof msg.ge === 'number') state.p2pEnergy = msg.ge;
+          if (typeof msg.he === 'number') state.oppEnergy = msg.he;
           if (msg.ph === 'serve') b.trail = [];
-          if (scoreChanged || performance.now() - (p2p.lastHudSync || 0) > 90) {
-            p2p.lastHudSync = performance.now();
-            updateHUD();
-          }
+          if (scoreChanged || performance.now() - (p2p.lastHudSync || 0) > 90) { p2p.lastHudSync = performance.now(); updateHUD(); }
         } else if (msg.t === 'ev' && state.p2pRole === 'guest') {
           if (msg.k === 'bounce') {
             sfx.playBounce(msg.v || 0.7);
@@ -1748,6 +1764,14 @@
             showNetToast(msg.txt, 950);
           } else if (msg.k === 'co') {
             showCallout(msg.ti, msg.su || '', 1150);
+          } else if (msg.k === 'sk') {
+            if (msg.hid) state.rogue.hiddenBallTimer = 0.44;
+            if (msg.who === 'guest') {
+              showSkillVFX(msg.cid, msg.sn);
+            } else {
+              const ch = ROGUE_CHARS[msg.cid];
+              showOpponentSkillVFX(ch ? ch.name : '对手', msg.sn, ch ? ch.glow : 'rgba(244, 63, 94, 0.72)');
+            }
           } else if (msg.k === 'mo') {
             sfx.playVictory(msg.gw);
             showMatchOverModal(msg.gw);
@@ -1789,10 +1813,19 @@
         spinY = Math.max(-4600, Math.min(4600, spinY * rk.spinMult));
         if (state.oppRacket === 'speed') { vy *= 1.07; vz *= 1.04; }
 
-        const flightTime = 0.62 * (state.oppRacket === 'speed' ? 0.92 : 1.0);
-        b.vx = (targetX - b.x) / flightTime - (MAGNUS_SIDE * spinX * Math.abs(vy) * flightTime * 0.45);
-        b.vy = vy;
-        b.vz = vz;
+        if (state.oppChar === 'wangchuqin' && state.oppEnergy >= 100) {
+          state.oppEnergy = 0;
+          state.rogue.hiddenBallTimer = 0.44;
+          const openSide = state.player.x > 0 ? -1 : 1;
+          spinX = openSide * 4400; spinY = -2800;
+          targetX = openSide * (HALF_W * 0.58);
+          showOpponentSkillVFX('王楚钦', '遮挡发球', 'rgba(251, 113, 133, 0.78)');
+          sendP2P({ t: 'ev', k: 'sk', who: 'guest', cid: 'wangchuqin', sn: '遮挡发球', hid: true });
+        }
+        const gServeShot = computeExactServeShot(b.x, b.y, b.z, Math.max(-HALF_W + 0.28, Math.min(HALF_W - 0.28, targetX)), HALF_L - 0.44, vy, -1.56, spinX, spinY);
+        b.vx = gServeShot.vx;
+        b.vy = gServeShot.vy;
+        b.vz = gServeShot.vz;
         b.spinX = spinX;
         b.spinY = spinY;
 
@@ -1815,7 +1848,8 @@
         const dx = b.x - ai.x;
         const dy = b.y - ai.y;
         const worldDist = Math.hypot(dx, dy);
-        const worldHitRadius = 0.34 * rk.hitAreaMult;
+        const gShieldBoost = state.guestBlockHits > 0 ? 1.45 : 1.0;
+        const worldHitRadius = 0.34 * rk.hitAreaMult * gShieldBoost;
 
         if (b.vy < 0 && b.z < 0.92 && worldDist < worldHitRadius) {
           const mode = state.remoteStrokeMode || 'auto';
@@ -1841,9 +1875,54 @@
           const targetX = Math.max(-HALF_W + 0.18, Math.min(HALF_W - 0.18, aimX));
           targetY = Math.min(HALF_L - 0.24, Math.max(0.28, targetY - incomingTopInfluence * 0.00010));
 
-          const distRatio = Math.max(0.58, Math.min(1.12, Math.abs(targetY - b.y) / 2.25));
+          let gClear = 0.045;
+          let gFinalX = targetX, gFinalY = targetY;
+          const gChar = state.oppChar;
+          if (gChar && gChar !== 'none' && ROGUE_CHARS[gChar]) {
+            if (state.oppEnergy >= 100) {
+              state.oppEnergy = 0;
+              gClear = 0.09;
+              const gFore = ai.x <= 0; // mirrored top player forehand
+              const openSide = state.player.x > 0 ? -1 : 1;
+              let gSkName = '';
+              if (gChar === 'malong') {
+                if (gFore) { spinY = 5200; spinX = openSide * 1200; flightTime = 0.28; gFinalX = openSide * (HALF_W * 0.70); gFinalY = HALF_L - 0.34; gSkName = '正手爆拉'; }
+                else { spinX = openSide * 4900; spinY = 2400; flightTime = 0.33; gFinalX = openSide * (HALF_W * 0.72); gFinalY = HALF_L - 0.46; gSkName = '反手抹'; }
+              } else if (gChar === 'fanzhendong') {
+                if (gFore) { spinY = 5600; spinX = openSide * 1500; flightTime = 0.27; gFinalX = openSide * (HALF_W * 0.70); gFinalY = HALF_L - 0.32; gSkName = '正手重炮'; }
+                else { spinX = 0; spinY = 4100; flightTime = 0.27; gFinalX = Math.min(HALF_W - 0.24, Math.max(HALF_W * 0.48, b.x)); gFinalY = HALF_L - 0.32; gSkName = '反手变直线'; }
+              } else if (gChar === 'wangchuqin') {
+                spinY = 5600; spinX = openSide * 2600; flightTime = 0.27; gFinalX = openSide * (HALF_W * 0.72); gFinalY = HALF_L - 0.34; gSkName = '倒地爆冲';
+              } else if (gChar === 'moregard') {
+                if (gFore) { spinY = 4600; spinX = openSide * 3000; flightTime = 0.27; gFinalX = openSide * (HALF_W * 0.74); gFinalY = HALF_L - 0.34; gSkName = '大逼兜正手'; }
+                else { spinX = openSide * 5800; spinY = -3800; flightTime = 0.50; gFinalX = openSide * (HALF_W * 0.70); gFinalY = HALF_L - 0.54; gSkName = '抽象侧切'; }
+              } else if (gChar === 'flebrun') {
+                state.guestRapidHits = 3; spinY = 3800; spinX = openSide * 1800; flightTime = 0.26; gFinalX = openSide * (HALF_W * 0.68); gFinalY = HALF_L - 0.36; gSkName = '近台摆速 (3回合)';
+              } else if (gChar === 'linshidong') {
+                if (!gFore) { spinY = 5400; spinX = openSide * 2500; flightTime = 0.26; gFinalX = openSide * (HALF_W * 0.72); gFinalY = HALF_L - 0.32; gSkName = '反手爆抽'; }
+                else { state.guestBlockHits = 2; spinY = 3200; spinX = 0; flightTime = 0.29; gFinalX = openSide * (HALF_W * 0.66); gFinalY = HALF_L - 0.42; gSkName = '精准格挡 (护盾+2)'; }
+              }
+              if (gSkName) {
+                const ch = ROGUE_CHARS[gChar];
+                showOpponentSkillVFX(ch.name, gSkName, ch.glow);
+                sendP2P({ t: 'ev', k: 'sk', who: 'guest', cid: gChar, sn: gSkName, hid: false });
+              }
+            } else if (state.guestRapidHits > 0) {
+              state.guestRapidHits--;
+              gClear = 0.08;
+              const openSide = state.player.x > 0 ? -1 : 1;
+              spinY = Math.max(spinY, 3400);
+              flightTime = Math.min(flightTime, 0.33) * 0.76;
+              gFinalX = openSide * (HALF_W * 0.64);
+              gFinalY = HALF_L - 0.38;
+            } else {
+              if (state.guestBlockHits > 0) state.guestBlockHits--;
+              state.oppEnergy = Math.min(100, state.oppEnergy + 14);
+            }
+          }
+          const distRatio = Math.max(0.58, Math.min(1.12, Math.abs(gFinalY - b.y) / 2.25));
           flightTime = Math.max(0.24, flightTime * distRatio);
-          const shot = computeBallisticShot(b.x, b.y, Math.max(0.06, b.z), targetX, targetY, flightTime, spinX, spinY);
+          const shot = computeBallisticShot(b.x, b.y, Math.max(0.06, b.z), gFinalX, gFinalY, flightTime, spinX, spinY, gClear);
 
           b.vx = shot.vx; b.vy = shot.vy; b.vz = shot.vz;
           b.spinX = spinX; b.spinY = spinY;
@@ -1916,7 +1995,7 @@
         if (state.gameMode === 'olympic' && state.olympic.currentOpp) {
           return state.olympic.currentOpp.name;
         }
-        if (state.gameMode === 'p2p') return '对手';
+        if (state.gameMode === 'p2p') return (state.oppChar !== 'none' && ROGUE_CHARS[state.oppChar]) ? ROGUE_CHARS[state.oppChar].name : '对手';
         if (state.gameMode === 'ai' && state.classicOppChar !== 'qianjun' && ROGUE_CHARS[state.classicOppChar]) {
           return ROGUE_CHARS[state.classicOppChar].name;
         }
@@ -2504,6 +2583,10 @@
         state.server = 'player';
         state.classicEnergy = 0;
         state.classicOppEnergy = 0;
+        state.p2pEnergy = 0;
+        state.oppEnergy = 0;
+        state.guestRapidHits = 0;
+        state.guestBlockHits = 0;
         state.rogue.rapidBuffRounds = 0;
         state.rogue.blockBuffHits = 0;
         state.oppRapidHits = 0;
@@ -2629,7 +2712,7 @@
         const rg = state.rogue;
         const isRogue = state.gameMode === 'rogue';
         const olyHero = (state.gameMode === 'olympic' && state.olympic.teamMode === 'history') ? state.olympic.playerHero : null;
-        const classicHeroId = (state.gameMode === 'ai' && state.classicPlayerChar !== 'none') ? state.classicPlayerChar : null;
+        const classicHeroId = (state.gameMode === 'ai' && state.classicPlayerChar !== 'none') ? state.classicPlayerChar : ((state.gameMode === 'p2p' && state.p2pRole === 'host' && state.p2pChar !== 'none') ? state.p2pChar : null);
         b.skillPowerPenalty = 0;
         if (olyHero) {
           spinX = Math.max(-5200, Math.min(5200, spinX * (1 + olyHero.spinBonus)));
@@ -2650,8 +2733,9 @@
             spawnHitParticles(b.x, b.y, b.z, '#fb7185');
           }
         }
-        if (classicHeroId === 'wangchuqin' && state.classicEnergy >= 100) {
-          state.classicEnergy = 0;
+        const curHostEn = state.gameMode === 'p2p' ? state.p2pEnergy : state.classicEnergy;
+        if (classicHeroId === 'wangchuqin' && curHostEn >= 100) {
+          if (state.gameMode === 'p2p') state.p2pEnergy = 0; else state.classicEnergy = 0;
           rg.hiddenBallTimer = 0.44;
           b.skillPowerPenalty = 0.50;
           const openSide = state.ai.x > 0 ? -1 : 1;
@@ -2663,6 +2747,7 @@
           initVz = -1.62;
           showSkillVFX('wangchuqin', '遮挡发球');
           spawnHitParticles(b.x, b.y, b.z, '#fb7185');
+          if (state.gameMode === 'p2p') sendP2P({ t: 'ev', k: 'sk', who: 'host', cid: 'wangchuqin', sn: '遮挡发球', hid: true });
         }
         if (isRogue) {
           spinX = Math.max(-5000, Math.min(5000, spinX * (1 + rg.spinBonus)));
@@ -2945,7 +3030,7 @@
         const rg = state.rogue;
         const isRogue = state.gameMode === 'rogue';
         const olyHero = (state.gameMode === 'olympic' && state.olympic.teamMode === 'history') ? state.olympic.playerHero : null;
-        const classicHeroId = (state.gameMode === 'ai' && state.classicPlayerChar !== 'none') ? state.classicPlayerChar : null;
+        const classicHeroId = (state.gameMode === 'ai' && state.classicPlayerChar !== 'none') ? state.classicPlayerChar : ((state.gameMode === 'p2p' && state.p2pRole === 'host' && state.p2pChar !== 'none') ? state.p2pChar : null);
         const blockShieldBoost = (rg.blockBuffHits > 0) ? 1.45 : 1.0;
         const totalAreaMult = rk.hitAreaMult * blockShieldBoost * (isRogue ? (1 + rg.areaBonus) : (olyHero ? (1 + olyHero.areaBonus) : 1.0));
         const screenHitRadius = Math.max(46, 0.21 * view.scaleX * pp.s) * totalAreaMult;
@@ -3195,29 +3280,35 @@
             state.olympic.energy = Math.min(100, state.olympic.energy + 12.5);
           }
         } else if (classicHeroId && ROGUE_CHARS[classicHeroId]) {
-          if (state.classicEnergy >= 100) {
-            state.classicEnergy = 0;
+          const curEn = state.gameMode === 'p2p' ? state.p2pEnergy : state.classicEnergy;
+          if (curEn >= 100) {
+            if (state.gameMode === 'p2p') state.p2pEnergy = 0; else state.classicEnergy = 0;
             isSkillCast = true;
             clearBonus = 0.095;
             const isForehand = p.x >= 0;
             const openSide = state.ai.x > 0 ? -1 : 1;
             b.skillPowerPenalty = 0.44;
+            let castName = '';
             if (classicHeroId === 'malong') {
-              if (isForehand) { spinY = 5200; spinX = openSide * 1200; flightTime = 0.28; finalTargetX = openSide * (HALF_W * 0.70); finalTargetY = -HALF_L + 0.34; showSkillVFX('malong', '正手爆拉'); }
-              else { spinX = openSide * 4900; spinY = 2400; flightTime = 0.33; finalTargetX = openSide * (HALF_W * 0.72); finalTargetY = -HALF_L + 0.46; showSkillVFX('malong', '反手抹'); }
+              if (isForehand) { spinY = 5200; spinX = openSide * 1200; flightTime = 0.28; finalTargetX = openSide * (HALF_W * 0.70); finalTargetY = -HALF_L + 0.34; castName = '正手爆拉'; }
+              else { spinX = openSide * 4900; spinY = 2400; flightTime = 0.33; finalTargetX = openSide * (HALF_W * 0.72); finalTargetY = -HALF_L + 0.46; castName = '反手抹'; }
             } else if (classicHeroId === 'fanzhendong') {
-              if (isForehand) { spinY = 5600; spinX = openSide * 1500; flightTime = 0.27; finalTargetX = openSide * (HALF_W * 0.70); finalTargetY = -HALF_L + 0.32; showSkillVFX('fanzhendong', '正手重炮'); }
-              else { spinX = 0; spinY = 4100; flightTime = 0.27; finalTargetX = Math.max(-HALF_W + 0.24, Math.min(-HALF_W * 0.48, b.x)); finalTargetY = -HALF_L + 0.32; showSkillVFX('fanzhendong', '反手变直线'); }
+              if (isForehand) { spinY = 5600; spinX = openSide * 1500; flightTime = 0.27; finalTargetX = openSide * (HALF_W * 0.70); finalTargetY = -HALF_L + 0.32; castName = '正手重炮'; }
+              else { spinX = 0; spinY = 4100; flightTime = 0.27; finalTargetX = Math.max(-HALF_W + 0.24, Math.min(-HALF_W * 0.48, b.x)); finalTargetY = -HALF_L + 0.32; castName = '反手变直线'; }
             } else if (classicHeroId === 'wangchuqin') {
-              spinY = 5600; spinX = openSide * 2600; flightTime = 0.27; finalTargetX = openSide * (HALF_W * 0.72); finalTargetY = -HALF_L + 0.34; showSkillVFX('wangchuqin', '倒地爆冲');
+              spinY = 5600; spinX = openSide * 2600; flightTime = 0.27; finalTargetX = openSide * (HALF_W * 0.72); finalTargetY = -HALF_L + 0.34; castName = '倒地爆冲';
             } else if (classicHeroId === 'moregard') {
-              if (isForehand) { spinY = 4600; spinX = openSide * 3000; flightTime = 0.27; finalTargetX = openSide * (HALF_W * 0.74); finalTargetY = -HALF_L + 0.34; showSkillVFX('moregard', '大逼兜正手'); }
-              else { spinX = openSide * 5800; spinY = -3800; flightTime = 0.50; finalTargetX = openSide * (HALF_W * 0.70); finalTargetY = -HALF_L + 0.54; showSkillVFX('moregard', '抽象侧切'); }
+              if (isForehand) { spinY = 4600; spinX = openSide * 3000; flightTime = 0.27; finalTargetX = openSide * (HALF_W * 0.74); finalTargetY = -HALF_L + 0.34; castName = '大逼兜正手'; }
+              else { spinX = openSide * 5800; spinY = -3800; flightTime = 0.50; finalTargetX = openSide * (HALF_W * 0.70); finalTargetY = -HALF_L + 0.54; castName = '抽象侧切'; }
             } else if (classicHeroId === 'flebrun') {
-              rg.rapidBuffRounds = 3; spinY = 3800; spinX = openSide * 1800; flightTime = 0.26; finalTargetX = openSide * (HALF_W * 0.68); finalTargetY = -HALF_L + 0.36; b.skillPowerPenalty = 0.38; showSkillVFX('flebrun', '近台摆速 (3回合)');
+              rg.rapidBuffRounds = 3; spinY = 3800; spinX = openSide * 1800; flightTime = 0.26; finalTargetX = openSide * (HALF_W * 0.68); finalTargetY = -HALF_L + 0.36; b.skillPowerPenalty = 0.38; castName = '近台摆速 (3回合)';
             } else if (classicHeroId === 'linshidong') {
-              if (!isForehand) { spinY = 5400; spinX = openSide * 2500; flightTime = 0.26; finalTargetX = openSide * (HALF_W * 0.72); finalTargetY = -HALF_L + 0.32; showSkillVFX('linshidong', '反手爆抽'); }
-              else { rg.blockBuffHits = 2; spinY = 3200; spinX = 0; flightTime = 0.29; finalTargetX = openSide * (HALF_W * 0.66); finalTargetY = -HALF_L + 0.42; showSkillVFX('linshidong', '精准格挡 (护盾+2)'); }
+              if (!isForehand) { spinY = 5400; spinX = openSide * 2500; flightTime = 0.26; finalTargetX = openSide * (HALF_W * 0.72); finalTargetY = -HALF_L + 0.32; castName = '反手爆抽'; }
+              else { rg.blockBuffHits = 2; spinY = 3200; spinX = 0; flightTime = 0.29; finalTargetX = openSide * (HALF_W * 0.66); finalTargetY = -HALF_L + 0.42; castName = '精准格挡 (护盾+2)'; }
+            }
+            if (castName) {
+              showSkillVFX(classicHeroId, castName);
+              if (state.gameMode === 'p2p') sendP2P({ t: 'ev', k: 'sk', who: 'host', cid: classicHeroId, sn: castName, hid: false });
             }
           } else if (rg.rapidBuffRounds > 0) {
             rg.rapidBuffRounds--;
@@ -3231,7 +3322,8 @@
             b.skillPowerPenalty = 0.34;
           } else {
             if (rg.blockBuffHits > 0) rg.blockBuffHits--;
-            state.classicEnergy = Math.min(100, state.classicEnergy + 13);
+            if (state.gameMode === 'p2p') state.p2pEnergy = Math.min(100, state.p2pEnergy + 14);
+            else state.classicEnergy = Math.min(100, state.classicEnergy + 13);
           }
         }
 
@@ -4100,7 +4192,7 @@
 
         const nowMs = performance.now();
 
-        // Guest in P2P mode: run local 60fps visual extrapolation + smooth opponent paddle interpolation!
+        // Guest in P2P mode: 60fps local physics extrapolation + smooth Host paddle lerp!
         if (state.gameMode === 'p2p' && state.p2pRole === 'guest') {
           state.ai.x += (state.ai.targetX - state.ai.x) * Math.min(1, dt * 26);
           state.ai.y += (state.ai.targetY - state.ai.y) * Math.min(1, dt * 26);
@@ -4110,8 +4202,7 @@
             const spdY = Math.abs(b.vy);
             b.vx += MAGNUS_SIDE * b.spinX * spdY * dt;
             b.vz += (GRAVITY - MAGNUS_TOP * b.spinY * spdY) * dt;
-            const drag = 1 - 0.08 * dt;
-            b.vx *= drag; b.vy *= drag;
+            const drag = 1 - 0.08 * dt; b.vx *= drag; b.vy *= drag;
             b.x += b.vx * dt; b.y += b.vy * dt; b.z = Math.max(BALL_R, b.z + b.vz * dt);
             b.spinPhase += (Math.hypot(b.spinX, b.spinY) * 0.008 + 5) * dt;
             const sc = classifySpin(b.spinX, b.spinY).trail;
@@ -4128,6 +4219,7 @@
               vy: +state.player.vy.toFixed(2),
               m: getActivePlayerSpinInput(),
               r: state.racket,
+              c: state.p2pChar,
               sv: false
             });
           }
@@ -4192,7 +4284,7 @@
               ph: state.phase, sp: state.scorePlayer, sa: state.scoreAI,
               stp: state.setsPlayer, sta: state.setsAI,
               srv: state.server, rc: state.rallyCount, lh: b.lastHitter,
-              hr: state.racket
+              hr: state.racket, hc: state.p2pChar, he: Math.round(state.p2pEnergy), ge: Math.round(state.oppEnergy)
             });
           }
           if (nowMs - p2p.lastPingSent > 1500) {
@@ -4592,11 +4684,11 @@
           ctx.stroke();
         }
 
-        const isHexPaddle = (isPlayer && ((state.gameMode === 'rogue' && state.rogue.charId === 'moregard') || (state.gameMode === 'ai' && state.classicPlayerChar === 'moregard') || (state.gameMode === 'olympic' && state.olympic.playerHero && state.olympic.playerHero.hexPaddle)))
-          || (!isPlayer && ((state.gameMode === 'olympic' && state.olympic.currentOpp && state.olympic.currentOpp.name === '莫雷高德') || (state.gameMode === 'ai' && state.classicOppChar === 'moregard')));
+        const isHexPaddle = (isPlayer && ((state.gameMode === 'rogue' && state.rogue.charId === 'moregard') || (state.gameMode === 'ai' && state.classicPlayerChar === 'moregard') || (state.gameMode === 'p2p' && state.p2pChar === 'moregard') || (state.gameMode === 'olympic' && state.olympic.playerHero && state.olympic.playerHero.hexPaddle)))
+          || (!isPlayer && ((state.gameMode === 'olympic' && state.olympic.currentOpp && state.olympic.currentOpp.name === '莫雷高德') || (state.gameMode === 'ai' && state.classicOppChar === 'moregard') || (state.gameMode === 'p2p' && state.oppChar === 'moregard')));
 
-        const isPenhold = (isPlayer && ((state.gameMode === 'rogue' && state.rogue.charId === 'flebrun') || (state.gameMode === 'ai' && state.classicPlayerChar === 'flebrun') || (state.gameMode === 'olympic' && state.olympic.playerHero && state.olympic.playerHero.name === 'F·勒布伦')))
-          || (!isPlayer && ((state.gameMode === 'olympic' && state.olympic.currentOpp && state.olympic.currentOpp.name === 'F·勒布伦') || (state.gameMode === 'ai' && state.classicOppChar === 'flebrun')));
+        const isPenhold = (isPlayer && ((state.gameMode === 'rogue' && state.rogue.charId === 'flebrun') || (state.gameMode === 'ai' && state.classicPlayerChar === 'flebrun') || (state.gameMode === 'p2p' && state.p2pChar === 'flebrun') || (state.gameMode === 'olympic' && state.olympic.playerHero && state.olympic.playerHero.name === 'F·勒布伦')))
+          || (!isPlayer && ((state.gameMode === 'olympic' && state.olympic.currentOpp && state.olympic.currentOpp.name === 'F·勒布伦') || (state.gameMode === 'ai' && state.classicOppChar === 'flebrun') || (state.gameMode === 'p2p' && state.oppChar === 'flebrun')));
 
         // Wooden handle: Shakehand (横板) handle points toward player; Penhold (直板) handle points UP & blade hangs DOWN!
         ctx.fillStyle = isPenhold ? '#d4a36a' : '#c2864b';
@@ -4865,7 +4957,7 @@
           sfx.init();
           state.racket = btn.dataset.racket;
           syncRacketUI();
-          if (state.p2pConnected) sendP2P({ t: 'rk', r: state.racket });
+          if (state.p2pConnected) sendP2P({ t: 'rk', r: state.racket, c: state.p2pChar });
           render();
         });
       });
@@ -4917,6 +5009,7 @@
       els.olyHistorySelect.addEventListener('change', () => { state.olympic.replaceId = els.olyHistorySelect.value; renderOlympicSetupUI(); });
       els.classicPlayerChar.addEventListener('change', () => { state.classicPlayerChar = els.classicPlayerChar.value; updateHUD(); render(); });
       els.classicOppChar.addEventListener('change', () => { state.classicOppChar = els.classicOppChar.value; updateHUD(); render(); });
+      els.p2pPlayerChar.addEventListener('change', () => { state.p2pChar = els.p2pPlayerChar.value; if (state.p2pConnected) sendP2P({ t: 'rk', r: state.racket, c: state.p2pChar }); updateHUD(); render(); });
       els.btnOlyPlay.addEventListener('click', () => launchOlympicMatch());
       els.btnOlyExit.addEventListener('click', () => {
         els.olympicBracketModal.classList.add('hidden');
